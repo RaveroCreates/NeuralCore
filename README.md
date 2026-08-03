@@ -1,0 +1,272 @@
+# NeuralCore
+
+> A modular neural network framework built entirely from scratch in Java.
+
+NeuralCore is a lightweight, extensible neural network framework designed to give full control over model architecture, initialization, training, and persistence without relying on external machine learning libraries. It is built from first principles for learning, experimentation, and practical use across multiple classification tasks.
+
+---
+
+## Features
+
+* Fully customizable neural network architecture
+* Forward propagation and backpropagation from scratch
+* Hidden and output activation functions
+* Multiple weight and bias initialization strategies
+* Multiple loss functions
+* Learning rate schedules
+* Model saving and loading
+* Training utilities and visualization helpers
+* Designed to be easy to extend with custom components
+
+---
+
+## Supported Components
+
+### Activation Functions
+
+#### Hidden Layers
+
+* ReLU
+* Leaky ReLU
+* Sigmoid
+* Linear
+
+#### Output Layers
+
+* SoftMax
+* OSigmoid
+* ONull
+
+### Loss Functions
+
+* MeanSquareMethod
+* CrossEntropy
+* BCrossEntropy
+
+### Learning Rate Schedules
+
+* Constant
+* StepDecay
+* ExponentialDecay
+* PolynomialDecay
+
+### Weight Initialization
+
+#### Uniform
+
+* HeInitialization
+* XavierInitialization
+* RandomInitialization
+
+#### Normal
+
+* HeNormalInitialization
+* XavierNormalInitialization
+* RandomNormalInitialization
+
+### Bias Initialization
+
+* ZeroInitializer
+* SmallConstantInitialization
+* Random
+
+---
+
+## Project Structure
+
+```text
+NeuralCore/
+├── Data/
+│   ├── Input/
+│   │   └── inputLayer.csv
+│   ├── Weights/
+│   │   ├── hiddenLayer1.csv
+│   │   ├── hiddenLayer2.csv
+│   │   ├── hiddenLayer3.csv
+│   │   └── outputLayer.csv
+│   ├── Bias/
+│   │   ├── hiddenLayer1.csv
+│   │   ├── hiddenLayer2.csv
+│   │   ├── hiddenLayer3.csv
+│   │   └── outputLayer.csv
+│   └── save.txt
+├── src/
+│   ├── DataSetGenerator.java
+│   ├── Model.java
+│   ├── ImageResizer/
+│   │   ├── DatasetToBinary.java
+│   │   └── ImageResize.java
+│   ├── NeuralNetwork/
+│   │   ├── NeuralNetworkCore.java
+│   │   ├── ActivationFunctions/
+│   │   │   ├── hidden/
+│   │   │   │   ├── HiddenActivationFunction.java
+│   │   │   │   ├── LeakyRelu.java
+│   │   │   │   ├── Null.java
+│   │   │   │   ├── Relu.java
+│   │   │   │   └── Sigmoid.java
+│   │   │   └── output/
+│   │   │       ├── ONull.java
+│   │   │       ├── OSigmoid.java
+│   │   │       ├── OutputActivationFunction.java
+│   │   │       └── SoftMax.java
+│   │   ├── Initializer/
+│   │   │   ├── CompositeInitializer.java
+│   │   │   ├── Bias/
+│   │   │   │   ├── BiasInitializer.java
+│   │   │   │   ├── Random.java
+│   │   │   │   ├── SmallConstantInitialization.java
+│   │   │   │   └── ZeroInitializer.java
+│   │   │   └── Weight/
+│   │   │       ├── WeightInitializer.java
+│   │   │       ├── Normal/
+│   │   │       │   ├── HeNormalInitialization.java
+│   │   │       │   ├── Normal.java
+│   │   │       │   ├── RandomNormalInitialization.java
+│   │   │       │   └── XavierNormalInitialization.java
+│   │   │       └── Uniform/
+│   │   │           ├── HeInitialization.java
+│   │   │           ├── RandomInitialization.java
+│   │   │           ├── Uniform.java
+│   │   │           └── XavierInitialization.java
+│   │   ├── layers/
+│   │   │   ├── InputLayer.java
+│   │   │   ├── TrainableLayer.java
+│   │   │   ├── hidden/
+│   │   │   │   ├── HiddenLayer.java
+│   │   │   │   └── HiddenLayerInterface.java
+│   │   │   └── output/
+│   │   │       ├── OutputLayer.java
+│   │   │       └── OutputLayerInterface.java
+│   │   ├── LearningRate/
+│   │   │   ├── Constant.java
+│   │   │   ├── ExponentialDecay.java
+│   │   │   ├── LearningRateInterface.java
+│   │   │   ├── PolynomialDecay.java
+│   │   │   └── StepDecay.java
+│   │   └── lossfunction/
+│   │       ├── BCrossEntropy.java
+│   │       ├── CrossEntropy.java
+│   │       ├── LossFunction.java
+│   │       └── MeanSquareMethod.java
+│   ├── Save/
+│   │   └── SaveNeuralNetwork.java
+│   ├── utils/
+│   │   ├── DrawPanel28x28.java
+│   │   └── LossPlotter.java
+│   └── zzzzzzzzzzz/
+│       ├── Main.java
+│       ├── Main3.java
+│       ├── Main4.java
+│       ├── Txt
+│       └── NNFileManager/
+│           ├── NNFileManager.java
+│           ├── NNFileSplitter.java
+│           ├── TriFunction.java
+│           ├── Biases/
+│           │   └── Biases.java
+│           ├── MetaData/
+│           │   ├── MetaData.java
+│           │   ├── Section.java
+│           │   ├── HiddenLayer/
+│           │   │   └── HiddenLayer.java
+│           │   ├── InputLayer/
+│           │   │   └── InputLayer.java
+│           │   ├── LossFunction/
+│           │   │   └── LossFunction.java
+│           │   └── OutputLayer/
+│           │       └── OutputLayer.java
+│           └── Weights/
+│               └── Weights.java
+├── .gitignore
+├── Nerual Network.iml
+└── README.md
+```
+
+---
+
+## Example Usage
+
+```java
+NeuralNetworkCore nn = new NeuralNetworkCore(
+    5003,
+    new int[]{512, 256, 128, 64, 32},
+    new LeakyRelu(),
+    new CompositeInitializer(
+        new HeInitialization(),
+        new SmallConstantInitialization()
+    ),
+    5,
+    new OSigmoid(),
+    new CompositeInitializer(
+        new HeInitialization(),
+        new SmallConstantInitialization()
+    ),
+    new BCrossEntropy()
+);
+```
+
+---
+
+## Use Cases
+
+NeuralCore has been used for:
+
+* ECG classification
+* Traffic light recognition
+* Handwritten digit recognition
+* Custom neural network experiments
+
+---
+
+## Why NeuralCore?
+
+Most deep learning libraries hide the math. NeuralCore was built to expose the full pipeline so you can understand how neural networks work internally, modify every component, and experiment freely with different architectures and training strategies.
+
+---
+
+## Technologies
+
+* Java
+* Object-Oriented Programming
+* Backpropagation
+* Gradient Descent
+* Matrix Operations
+* File-based model persistence
+
+---
+
+## Roadmap
+
+* [ ] CNN support
+* [ ] RNN support
+* [ ] Dropout
+* [ ] Batch Normalization
+* [ ] Adam Optimizer
+* [ ] Momentum
+* [ ] RMSProp
+* [ ] Mini-batch training
+* [ ] Automatic differentiation
+* [ ] Cleaner package structure
+* [ ] Rename temporary folders and files
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome.
+
+1. Fork the repository
+2. Create a branch
+3. Make your changes
+4. Open a pull request
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+
+---
+
+**NeuralCore** is an educational and extensible neural network framework built from scratch in Java.
