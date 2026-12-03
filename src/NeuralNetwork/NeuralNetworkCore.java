@@ -6,6 +6,8 @@ import NeuralNetwork.Initializer.CompositeInitializer;
 import NeuralNetwork.LearningRate.LearningRateInterface;
 import NeuralNetwork.ActivationFunctions.hidden.HiddenActivationFunction;
 import NeuralNetwork.ActivationFunctions.output.OutputActivationFunction;
+import NeuralNetwork.config.HiddenLayerConfig;
+import NeuralNetwork.config.OutputLayerConfig;
 import NeuralNetwork.layers.hidden.HiddenLayer;
 import NeuralNetwork.layers.InputLayer;
 import NeuralNetwork.layers.output.OutputLayer;
@@ -26,34 +28,84 @@ public class NeuralNetworkCore implements Serializable {
      public String[] labels;
      private transient boolean forwardReady;
 
+    /** Compatibility constructor: use one shared activation and initializer for all hidden layers. */
     public NeuralNetworkCore(int inputSize, int[] hiddenNeuronsSize, HiddenActivationFunction hiddenActivationFunction,
                              CompositeInitializer hiddenInitializer, int outputSize, OutputActivationFunction outputActivationFunction, CompositeInitializer outputInitializer, LossFunction lossFunction) throws InterruptedException {
-        require(inputSize > 0 && outputSize > 0, Code.CONFIGURATION, "Input and output sizes must be positive");
-        require(lossFunction != null && outputInitializer != null, Code.CONFIGURATION, "Loss function and output initializer are required");
-        if (hiddenNeuronsSize != null && hiddenNeuronsSize.length > 0) {
-            require(hiddenInitializer != null && hiddenActivationFunction != null, Code.CONFIGURATION, "Hidden layers require an initializer and activation");
-            for (int i = 0; i < hiddenNeuronsSize.length; i++)
-                require(hiddenNeuronsSize[i] > 0, Code.CONFIGURATION, "Hidden layer " + (i + 1) + " must have positive size");
-        }
-        try {
-        int prevlength=inputSize;
-        this.lossFunction=lossFunction;
-        inputLayer = new InputLayer(inputSize);
+        this(inputSize, sharedHiddenConfigs(hiddenNeuronsSize, hiddenActivationFunction, hiddenInitializer),
+                new OutputLayerConfig(outputSize, outputActivationFunction, outputInitializer), lossFunction);
+    }
 
-        if(hiddenNeuronsSize!=null) {
-            for (int i = 0; i < hiddenNeuronsSize.length; i++) {
-                if(i==hiddenNeuronsSize.length-1)
-                    hiddenLayers.add(new HiddenLayer(prevlength, hiddenNeuronsSize[i],outputSize,hiddenNeuronsSize,hiddenInitializer, hiddenActivationFunction, i + 1));
-                else
-                    hiddenLayers.add(new HiddenLayer(prevlength, hiddenNeuronsSize[i],hiddenNeuronsSize[i+1],hiddenNeuronsSize,hiddenInitializer,hiddenActivationFunction, i + 1));
-                prevlength = hiddenNeuronsSize[i];
+    /**
+     * Construct an independently configured dense network. All layer configurations are validated
+     * before any initializer is invoked. An empty (or null) hidden configuration array is allowed.
+     */
+    public NeuralNetworkCore(int inputSize, HiddenLayerConfig[] hiddenConfigs,
+                             OutputLayerConfig outputConfig, LossFunction lossFunction) throws InterruptedException {
+        try {
+            require(inputSize > 0, Code.CONFIGURATION, "Input size must be positive, got " + inputSize);
+            require(lossFunction != null, Code.CONFIGURATION, "Loss function is required");
+            require(outputConfig != null, Code.CONFIGURATION, "Output layer configuration is required");
+            require(outputConfig.neurons() > 0, Code.CONFIGURATION,
+                    "Output layer size must be positive, got " + outputConfig.neurons());
+            require(outputConfig.initializer() != null, Code.CONFIGURATION, "Output layer initializer is required");
+
+            HiddenLayerConfig[] configs = hiddenConfigs == null ? new HiddenLayerConfig[0] : hiddenConfigs.clone();
+            int[] sizes = new int[configs.length];
+            for (int i = 0; i < configs.length; i++) {
+                HiddenLayerConfig config = configs[i];
+                String name = "Hidden layer " + (i + 1);
+                require(config != null, Code.CONFIGURATION, name + " configuration is required");
+                require(config.neurons() > 0, Code.CONFIGURATION, name + " size must be positive, got " + config.neurons());
+                require(config.activation() != null, Code.CONFIGURATION, name + " activation is required");
+                require(config.initializer() != null, Code.CONFIGURATION, name + " initializer is required");
+                sizes[i] = config.neurons();
             }
-        }
-        if (outputSize > prevlength) throw error(Code.CONFIGURATION, "Output size " + outputSize + " exceeds previous layer size " + prevlength + " (current architecture restriction)");
-        outputLayer = new OutputLayer(prevlength,outputSize,outputSize,outputInitializer,outputActivationFunction);        // Optional: pass prebuilt output layer
+
+            this.lossFunction = lossFunction;
+            inputLayer = new InputLayer(inputSize);
+            int previous = inputSize;
+            for (int i = 0; i < configs.length; i++) {
+                HiddenLayerConfig config = configs[i];
+                int next = i + 1 < configs.length ? sizes[i + 1] : outputConfig.neurons();
+                String description = "Hidden layer " + (i + 1) + " (" + previous + " -> " + config.neurons()
+                        + ", next size " + next + ") construction failed";
+                try {
+                    hiddenLayers.add(new HiddenLayer(previous, config.neurons(), next, sizes,
+                            config.initializer(), config.activation(), i + 1));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw context(Code.LAYER, description, context(Code.INTERRUPTED, "Initialization interrupted", e));
+                } catch (RuntimeException e) {
+                    throw context(Code.LAYER, description, e);
+                }
+                previous = config.neurons();
+            }
+
+            int outputSize = outputConfig.neurons();
+            try {
+                // Preserve the legacy terminal fanOut convention for custom initializers.
+                outputLayer = new OutputLayer(previous, outputSize, outputSize,
+                        outputConfig.initializer(), outputConfig.activation());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw context(Code.LAYER, "Output layer (" + previous + " -> " + outputSize + ") construction failed",
+                        context(Code.INTERRUPTED, "Initialization interrupted", e));
+            } catch (RuntimeException e) {
+                throw context(Code.LAYER, "Output layer (" + previous + " -> " + outputSize + ") construction failed", e);
+            }
         } catch (RuntimeException e) {
             throw context(Code.NETWORK, "Network construction failed", e);
         }
+    }
+
+    private static HiddenLayerConfig[] sharedHiddenConfigs(int[] sizes, HiddenActivationFunction activation,
+                                                            CompositeInitializer initializer) {
+        if (sizes == null) return new HiddenLayerConfig[0];
+        HiddenLayerConfig[] configs = new HiddenLayerConfig[sizes.length];
+        for (int i = 0; i < sizes.length; i++) {
+            configs[i] = new HiddenLayerConfig(sizes[i], activation, initializer);
+        }
+        return configs;
     }
 
     // Simple forward pass through layers
