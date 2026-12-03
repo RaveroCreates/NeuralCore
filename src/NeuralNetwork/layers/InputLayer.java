@@ -3,6 +3,8 @@ package NeuralNetwork.layers;
 import static NeuralNetwork.exceptions.NeuralCoreException.*;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class InputLayer implements Serializable {
     private static final long serialVersionUID = -4088479823757323490L;
@@ -28,26 +30,27 @@ public class InputLayer implements Serializable {
         shape(neuronsValue, neurons, "Input layer");
         vector(neuronsValue, "Input layer");
         this.neuronsValue = neuronsValue;
-        wFile = new File(fileLocation);
-        saveWeightsToCSV();
     }
     public int getNeurons() {
         return neurons;
     }
 
 
-    private void saveWeightsToCSV() {
+    /** Explicitly export the last accepted input. Forward propagation never writes a file. */
+    public void exportCsv(Path destination) {
+        require(destination != null, Code.CONFIGURATION, "Input CSV destination is required");
+        require(neuronsValue != null, Code.STATE, "No input is available to export; run a forward pass first");
         try {
-            java.nio.file.Files.createDirectories(wFile.toPath().toAbsolutePath().getParent());
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(this.wFile))) {
-                for (int j = 0; j < neurons; j++) {  // j → neuron in current layer
-                    writer.write(String.valueOf(neuronsValue[j]));
-                    writer.write(",");
+            Files.createDirectories(destination.toAbsolutePath().getParent());
+            try (BufferedWriter writer = Files.newBufferedWriter(destination)) {
+                for (int j = 0; j < neurons; j++) {
+                    if (j > 0) writer.write(",");
+                    writer.write(Double.toString(neuronsValue[j]));
                 }
-//            System.out.println("Weights saved to " + wFile);
-        }
+                writer.newLine();
+            }
         } catch (IOException | SecurityException e) {
-            throw context(Code.PERSISTENCE, "Cannot write input CSV: " + wFile, e);
+            throw context(Code.PERSISTENCE, "Cannot write input CSV: " + destination, e);
         }
     }
 

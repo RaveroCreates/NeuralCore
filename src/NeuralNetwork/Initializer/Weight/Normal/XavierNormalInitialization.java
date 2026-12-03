@@ -8,8 +8,6 @@ public class XavierNormalInitialization extends Normal {
         this.variance= 2.0 / ((double) fanIn + size);
         this.stdDev = Math.sqrt(2.0 / ((double) fanIn + size));
         this.random = new java.util.Random();
-        System.out.println("Xavier Normal Initialization: mean = " + mean + ", variance = " + variance + ", stdDev = " + stdDev);
-        Thread.sleep(5000);
         return super.initWeights(fanIn, size, fanOut);
     }
 }

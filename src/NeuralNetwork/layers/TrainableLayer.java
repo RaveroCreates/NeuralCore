@@ -5,6 +5,8 @@ import static NeuralNetwork.exceptions.NeuralCoreException.*;
 import NeuralNetwork.Initializer.CompositeInitializer;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public abstract class TrainableLayer implements Serializable {
     private static final long serialVersionUID = 8214649542039299175L;
@@ -37,9 +39,6 @@ public abstract class TrainableLayer implements Serializable {
 
         this.initializer=initializer;
 
-        weights = new double[prevLayerNumberOfNeurons][neurons];
-        bias = new double[neurons];
-
         this.weightsFileLocation = weightsFileLocation;
         this.biasFileLocation = biasFileLocation;
 
@@ -48,9 +47,6 @@ public abstract class TrainableLayer implements Serializable {
         this.bFile = new File(biasFileLocation);
 
         AssignWeightsAndBias();
-
-        saveWeightsToCSV();
-        saveBiasToCSV();
 
     }
 
@@ -118,37 +114,53 @@ public abstract class TrainableLayer implements Serializable {
     }
 
 
+    /** Export current in-memory parameters on demand, not during training. */
+    public void exportCsv(Path weightsDestination, Path biasDestination) {
+        require(weightsDestination != null && biasDestination != null,
+                Code.CONFIGURATION, "Weight and bias CSV destinations are required");
+        writeWeightsCsv(weightsDestination);
+        writeBiasCsv(biasDestination);
+    }
+
+    // Retain the existing protected helpers for subclasses that explicitly request exports.
     protected void saveBiasToCSV() {
+        writeBiasCsv(bFile.toPath());
+    }
+
+    protected void saveWeightsToCSV() {
+        writeWeightsCsv(wFile.toPath());
+    }
+
+    private void writeBiasCsv(Path destination) {
         try {
-            java.nio.file.Files.createDirectories(bFile.toPath().toAbsolutePath().getParent());
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(this.bFile))) {
-            for (int i = 0; i < neurons; i++) {
-                writer.write(String.valueOf(bias[i]));
-                if (i < neurons - 1) writer.write(",");
+            Files.createDirectories(destination.toAbsolutePath().getParent());
+            try (BufferedWriter writer = Files.newBufferedWriter(destination)) {
+                for (int i = 0; i < neurons; i++) {
+                    if (i > 0) writer.write(",");
+                    writer.write(Double.toString(bias[i]));
+                }
+                writer.newLine();
             }
-        }
         } catch (IOException | SecurityException e) {
-            throw context(Code.PERSISTENCE, "Cannot write CSV: " + bFile, e);
+            throw context(Code.PERSISTENCE, "Cannot write bias CSV: " + destination, e);
         }
     }
 
-
-    protected void saveWeightsToCSV() {
-            try {
-            java.nio.file.Files.createDirectories(wFile.toPath().toAbsolutePath().getParent());
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(this.wFile))) {
-                for (int i = 0; i <prevLayerNumberOfNeurons; i++) {         // i → neuron in previous layer
-                    for (int j = 0; j < neurons; j++) {  // j → neuron in current layer
-                        writer.write(String.valueOf(weights[i][j]));
-                        if (j < neurons - 1) writer.write(",");
+    private void writeWeightsCsv(Path destination) {
+        try {
+            Files.createDirectories(destination.toAbsolutePath().getParent());
+            try (BufferedWriter writer = Files.newBufferedWriter(destination)) {
+                for (int i = 0; i < prevLayerNumberOfNeurons; i++) {
+                    for (int j = 0; j < neurons; j++) {
+                        if (j > 0) writer.write(",");
+                        writer.write(Double.toString(weights[i][j]));
                     }
                     writer.newLine();
                 }
-                System.out.println("Weights saved to " + wFile);
             }
         } catch (IOException | SecurityException e) {
-            throw context(Code.PERSISTENCE, "Cannot write CSV: " + wFile, e);
-            }
+            throw context(Code.PERSISTENCE, "Cannot write weight CSV: " + destination, e);
+        }
     }
 
 
@@ -159,8 +171,6 @@ public abstract class TrainableLayer implements Serializable {
         try {
         this.updateWeights(learningRate);
         this.updateBiases(learningRate);
-//        this.saveBiasToCSV();
-//        this.saveWeightsToCSV();
 
         } catch (RuntimeException e) {
             throw context(Code.LAYER, "Parameter update failed: " + weightsFileLocation, e);

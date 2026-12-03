@@ -19,17 +19,13 @@ public  class Uniform implements WeightInitializer {
     @Override
     public double[][] initWeights(int fanIn,int neuron, int fanOut) {
         require(fanIn > 0 && neuron > 0 && Double.isFinite(min) && Double.isFinite(max) && min <= max, Code.INITIALIZATION, "Invalid uniform initializer dimensions or range: [" + min + ", " + max + "]");
-        System.out.println(min);
-        System.out.println(max);
-        try{
-            Thread.sleep(5000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw context(Code.INTERRUPTED, "Uniform weight initialization interrupted", e);
-        }
+        if (Thread.currentThread().isInterrupted())
+            throw error(Code.INTERRUPTED, "Uniform weight initialization interrupted");
 
         weights=new double[fanIn][neuron];
         for (int i = 0; i <neuron; i++) {
+            if (Thread.currentThread().isInterrupted())
+                throw error(Code.INTERRUPTED, "Uniform weight initialization interrupted");
             for (int j = 0; j < fanIn; j++) {
                 weights[j][i]=min+Math.random()*(max-min);
                 if(weights[j][i]>max){

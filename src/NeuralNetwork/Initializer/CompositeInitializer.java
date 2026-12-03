@@ -7,7 +7,6 @@ import NeuralNetwork.Initializer.Weight.WeightInitializer;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Arrays;
 
 public class CompositeInitializer implements Serializable {
     private static final long serialVersionUID = 3939915435361135072L;
@@ -45,7 +44,6 @@ public class CompositeInitializer implements Serializable {
         double[] k=biasInitializer.initBiases(neuron);
         shape(k, neuron, "Bias initializer result");
         vector(k, "Bias initializer result");
-        System.out.println(Arrays.toString(k));
         return k;
 
         } catch (RuntimeException e) {

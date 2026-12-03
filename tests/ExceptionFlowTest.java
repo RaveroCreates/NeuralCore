@@ -120,12 +120,14 @@ public class ExceptionFlowTest {
         Path corrupt = temp.resolve("bad.png");
         Files.writeString(corrupt, "not an image");
         expect("Corrupt single image", Code.DATASET, corrupt.toString(), () -> DatasetToBinary.createFromSingleImage(corrupt.toString(), 2, 2));
-        // Turn the existing CSV output file into a directory to force an actual I/O error.
-        Path csv = Path.of("data/Input/inputLayer.csv");
-        Files.delete(csv);
-        Files.createDirectory(csv);
-        try { expect("CSV I/O error flows to network", Code.PERSISTENCE, "inputLayer.csv", () -> n.forward(x)); }
-        finally { Files.delete(csv); }
+        // Force a real I/O failure in an explicit snapshot; forward remains independent of disk.
+        Path snapshot = temp.resolve("snapshot");
+        Path csv = snapshot.resolve("Input/inputLayer.csv");
+        Files.createDirectories(csv);
+        try {
+            n.forward(x);
+            expect("CSV I/O error flows to network", Code.PERSISTENCE, "inputLayer.csv", () -> n.exportCsvSnapshot(snapshot));
+        } finally { Files.delete(csv); }
         System.out.println("\nExample diagnostic:\n" + training.diagnostic());
         System.out.println("\nALL " + passed + " CHECKS PASSED");
     }

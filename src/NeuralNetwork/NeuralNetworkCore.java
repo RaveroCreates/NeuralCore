@@ -12,6 +12,7 @@ import NeuralNetwork.layers.output.OutputLayer;
 import NeuralNetwork.lossfunction.LossFunction;
 
 import java.io.Serializable;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -203,6 +204,35 @@ public class NeuralNetworkCore implements Serializable {
             System.out.println("Epoch " + (epoch + 1) + ", Loss: " + (totalLoss / inputs.length));
         }
         return loss;
+    }
+
+    /** Explicit debug snapshot, using the original data/ directory layout. */
+    public void exportCsvSnapshot() {
+        exportCsvSnapshot(Path.of("data"));
+    }
+
+    /**
+     * Export the current weights, biases and last accepted input (if available).
+     * No CSV files are created by construction, forward propagation or training.
+     * Use a separate directory per model or snapshot to avoid overwriting exports.
+     * Call this outside training; like training, the network is not thread-safe.
+     */
+    public void exportCsvSnapshot(Path directory) {
+        require(directory != null, Code.CONFIGURATION, "CSV snapshot directory is required");
+        try {
+            for (int i = 0; i < hiddenLayers.size(); i++) {
+                String name = "hiddenLayer" + (i + 1) + ".csv";
+                hiddenLayers.get(i).exportCsv(directory.resolve("Weights").resolve(name),
+                        directory.resolve("Bias").resolve(name));
+            }
+            outputLayer.exportCsv(directory.resolve("Weights/outputLayer.csv"),
+                    directory.resolve("Bias/outputLayer.csv"));
+            if (inputLayer.getNeuronsValue() != null) {
+                inputLayer.exportCsv(directory.resolve("Input/inputLayer.csv"));
+            }
+        } catch (RuntimeException e) {
+            throw context(Code.PERSISTENCE, "CSV snapshot export failed: " + directory, e);
+        }
     }
 
     public String hiddenLayerWeights() {
