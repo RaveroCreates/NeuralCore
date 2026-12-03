@@ -57,13 +57,26 @@ public class NeuralNetworkCore implements Serializable {
         return outputLayer.forward(currentOutput);
     }
 
+    /**
+     * Returns the predicted class index. A single sigmoid output is treated
+     * as a binary classifier with a threshold of 0.5; use forward() for regression.
+     */
     public int predict(double[] input) {
         double[] output = forward(input);
+        if (output.length == 0) {
+            throw new IllegalStateException("Cannot predict with an empty output layer");
+        }
+        if (output.length == 1) {
+            return output[0] >= 0.5 ? 1 : 0;
+        }
 
-        double maxIndex=0;
-        for(double s:output) maxIndex=Math.max(s,maxIndex);
-
-        return (int)maxIndex;
+        int maxIndex = 0;
+        for (int i = 1; i < output.length; i++) {
+            if (output[i] > output[maxIndex]) {
+                maxIndex = i;
+            }
+        }
+        return maxIndex;
     }
 
     // Backward pass: backpropagation
