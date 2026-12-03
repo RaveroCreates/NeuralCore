@@ -1,3 +1,4 @@
+import NeuralNetwork.exceptions.NeuralCoreException;
 import ImageResizer.DatasetToBinary;
 import NeuralNetwork.ActivationFunctions.hidden.LeakyRelu;
 import NeuralNetwork.ActivationFunctions.output.OSigmoid;
@@ -11,7 +12,16 @@ import Save.SaveNeuralNetwork;
 import utils.LossPlotter;
 
 public class Model {
-    static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) throws InterruptedException {
+        try {
+            run(args);
+        } catch (NeuralCoreException e) {
+            System.err.println(e.diagnostic());
+            System.exit(1);
+        }
+    }
+
+    private static void run(String[] args) throws InterruptedException {
         NeuralNetworkCore nn = new NeuralNetworkCore(
                 1024,
                 new int[]{128, 64}, new LeakyRelu(), new CompositeInitializer(new HeInitialization(),new ZeroInitializer()),

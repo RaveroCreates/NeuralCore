@@ -1,5 +1,7 @@
 package ImageResizer;
 
+import static NeuralNetwork.exceptions.NeuralCoreException.*;
+
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -14,35 +16,35 @@ public class ImageResize {
      */
     public static boolean createFromFolder(String inputImagePath, String outputImagePath,
                                            int scaledWidth, int scaledHeight) {
+        require(inputImagePath != null && outputImagePath != null, Code.DATASET, "Input and output directory paths are required");
+        require(scaledWidth > 0 && scaledHeight > 0, Code.DATASET, "Image dimensions must be positive");
         File dataset = new File(inputImagePath);
         File outputDataset = new File(outputImagePath);
 
         if (!dataset.exists() || !dataset.isDirectory()) {
-            System.out.println("❌ Dataset folder not found: " + dataset.getAbsolutePath());
-            return false;
+            throw error(Code.DATASET, "Dataset folder not found: " + dataset.getAbsolutePath());
         }
 
-        if (!outputDataset.exists()) {
-            outputDataset.mkdirs();
+        if (!outputDataset.isDirectory()) {
+            require(outputDataset.mkdirs() || outputDataset.isDirectory(), Code.PERSISTENCE, "Cannot create directory " + outputDataset);
         }
 
-        for (File classDir : Objects.requireNonNull(dataset.listFiles(File::isDirectory))) {
+        for (File classDir : list(dataset, File::isDirectory)) {
             String className = classDir.getName();
             File outputClassDir = new File(outputDataset, className);
-            outputClassDir.mkdirs();
+            require(outputClassDir.mkdirs() || outputClassDir.isDirectory(), Code.PERSISTENCE, "Cannot create directory " + outputClassDir);
 
             System.out.println("Processing class: " + className);
 
-            for (File imgFile : Objects.requireNonNull(classDir.listFiles((dir, name) ->
+            for (File imgFile : list(classDir, (dir, name) ->
                     name.toLowerCase().endsWith(".jpg") ||
                             name.toLowerCase().endsWith(".jpeg") ||
-                            name.toLowerCase().endsWith(".png")))) {
+                            name.toLowerCase().endsWith(".png"))) {
 
                 try {
                     BufferedImage original = ImageIO.read(imgFile);
                     if (original == null) {
-                        System.out.println("⚠️ Skipping invalid image: " + imgFile.getName());
-                        continue;
+                        throw error(Code.DATASET, "Invalid image: " + imgFile);
                     }
 
                     BufferedImage grayResized = new BufferedImage(
@@ -52,12 +54,11 @@ public class ImageResize {
                     g.dispose();
 
                     File outputFile = new File(outputClassDir, imgFile.getName());
-                    ImageIO.write(grayResized, "jpg", outputFile);
+                    require(ImageIO.write(grayResized, "jpg", outputFile), Code.PERSISTENCE, "No image writer available for " + outputFile);
                     System.out.println("✅ Saved: " + outputFile.getAbsolutePath());
 
-                } catch (IOException e) {
-                    System.out.println("⚠️ Error processing: " + imgFile.getName());
-                    e.printStackTrace();
+                } catch (IOException | SecurityException e) {
+                    throw context(Code.DATASET, "Cannot resize image " + imgFile, e);
                 }
             }
         }
@@ -71,18 +72,20 @@ public class ImageResize {
      */
     public static void createFromSingleImage(String imagePath, String outputImagePath,
                                              int width, int height) {
+        require(imagePath != null && outputImagePath != null, Code.DATASET, "Input and output image paths are required");
+        require(width > 0 && height > 0, Code.DATASET, "Image dimensions must be positive");
         File imgFile = new File(imagePath);
         if (!imgFile.exists() || !imgFile.isFile()) {
-            throw new RuntimeException("❌ Image file not found: " + imgFile.getAbsolutePath());
+            throw error(Code.DATASET, "Image file not found: " + imgFile.getAbsolutePath());
         }
 
         File parent = new File(outputImagePath).getParentFile();
-        if (parent != null) parent.mkdirs();
+        if (parent != null) require(parent.mkdirs() || parent.isDirectory(), Code.PERSISTENCE, "Cannot create directory " + parent);
 
         try {
             BufferedImage img = ImageIO.read(imgFile);
             if (img == null) {
-                throw new RuntimeException("❌ Invalid image file: " + imgFile.getName());
+                throw error(Code.DATASET, "Invalid image file: " + imgFile.getName());
             }
 
             BufferedImage gray = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
@@ -92,12 +95,22 @@ public class ImageResize {
 
             boolean ok = ImageIO.write(gray, "jpg", new File(outputImagePath));
             if (!ok)
-                System.out.println("⚠️ ImageIO.write returned false for: " + outputImagePath);
+                throw error(Code.PERSISTENCE, "No image writer available for " + outputImagePath);
             else
                 System.out.println("✅ Saved resized image: " + outputImagePath);
 
-        } catch (IOException e) {
-            throw new RuntimeException("⚠️ Error converting image: " + e.getMessage(), e);
+        } catch (IOException | SecurityException e) {
+            throw context(Code.DATASET, "Cannot resize image " + imagePath, e);
         }
+    }
+    private static File[] list(File dir, java.io.FileFilter filter) {
+        File[] files = dir.listFiles(filter);
+        require(files != null, Code.DATASET, "Cannot list directory " + dir);
+        return files;
+    }
+    private static File[] list(File dir, java.io.FilenameFilter filter) {
+        File[] files = dir.listFiles(filter);
+        require(files != null, Code.DATASET, "Cannot list directory " + dir);
+        return files;
     }
 }

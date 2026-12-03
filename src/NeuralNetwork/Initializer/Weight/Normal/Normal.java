@@ -1,5 +1,7 @@
 package NeuralNetwork.Initializer.Weight.Normal;
 
+import static NeuralNetwork.exceptions.NeuralCoreException.*;
+
 import NeuralNetwork.Initializer.Weight.WeightInitializer;
 import java.util.Random;
 
@@ -23,6 +25,7 @@ public class Normal implements WeightInitializer {
 
     @Override
     public double[][] initWeights(int fanIn, int size, int fanOut) throws InterruptedException {
+        require(fanIn > 0 && size > 0 && Double.isFinite(mean) && Double.isFinite(variance) && variance >= 0 && random != null, Code.INITIALIZATION, "Invalid normal initializer dimensions, mean or variance: " + mean + ", " + variance);
         System.out.println("Initializing weights with Normal Distribution: mean = " + mean + ", variance = " + variance+",stdDev = " + stdDev);
         Thread.sleep(5000);
         weights= new double[fanIn][size];

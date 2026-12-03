@@ -1,3 +1,4 @@
+import NeuralNetwork.exceptions.NeuralCoreException;
 import ImageResizer.DatasetToBinary;
 import ImageResizer.ImageResize;
 import NeuralNetwork.NeuralNetworkCore;
@@ -5,7 +6,16 @@ import NeuralNetwork.NeuralNetworkCore;
 import java.util.Arrays;
 
 public class DataSetGenerator {
-    static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Exception {
+        try {
+            run(args);
+        } catch (NeuralCoreException e) {
+            System.err.println(e.diagnostic());
+            System.exit(1);
+        }
+    }
+
+    private static void run(String[] args) throws Exception {
 
         String fileName = "DataSet"; // Change this to your image folder
 

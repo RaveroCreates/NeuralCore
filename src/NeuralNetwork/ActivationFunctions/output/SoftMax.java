@@ -1,8 +1,11 @@
 package NeuralNetwork.ActivationFunctions.output;
 
+import static NeuralNetwork.exceptions.NeuralCoreException.*;
+
 public class SoftMax implements OutputActivationFunction {
     @Override
     public double[] activate(double[] z) {
+        vector(z, "SoftMax logits");
         double[] probability = new double[z.length];
 
         // Find max value in z to stabilize
@@ -28,7 +31,7 @@ public class SoftMax implements OutputActivationFunction {
 
     @Override
     public double[] derivative(double[] z, double[] activatedA) {
-        throw new UnsupportedOperationException(
+        throw error(Code.ACTIVATION,
                 "Softmax derivative is not element-wise. Use shortcut with CrossEntropy loss."
         );
     }

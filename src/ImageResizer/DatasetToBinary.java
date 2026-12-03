@@ -1,5 +1,7 @@
 package ImageResizer;
 
+import static NeuralNetwork.exceptions.NeuralCoreException.*;
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -7,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class DatasetToBinary implements Serializable {
+    private static final long serialVersionUID = 6727331644930390522L;
 
     static int count=0;
 
@@ -18,11 +21,12 @@ public class DatasetToBinary implements Serializable {
      * 🔹 Converts a dataset folder (with class subfolders) into numeric data.
      */
     public static DatasetToBinary createFromFolder(String folderPath, int width, int height) throws Exception {
+        require(folderPath != null && !folderPath.isBlank(), Code.DATASET, "Dataset folder path is required");
         File baseDir = new File(folderPath);
         File[] classDirs = baseDir.listFiles(File::isDirectory);
 
         if (classDirs == null || classDirs.length == 0) {
-            throw new RuntimeException("❌ No class folders found in: " + folderPath);
+            throw error(Code.DATASET, "❌ No class folders found in: " + folderPath);
         }
 
         ArrayList<double[]> inputsList = new ArrayList<>();
@@ -47,11 +51,11 @@ public class DatasetToBinary implements Serializable {
                             name.toLowerCase().endsWith(".png") ||
                             name.toLowerCase().endsWith(".jpeg"));
 
-            if (images == null) continue;
+            require(images != null, Code.DATASET, "Cannot list images in " + classDir);
 
             for (File imgFile : images) {
-                BufferedImage img = ImageIO.read(imgFile);
-                if (img == null) continue;
+                BufferedImage img = readImage(imgFile);
+                require(img != null, Code.DATASET, "Unreadable image: " + imgFile);
 
                 double[] pixels = imageToPixels(img, width, height);
                 inputsList.add(pixels);
@@ -59,6 +63,7 @@ public class DatasetToBinary implements Serializable {
             }
         }
 
+        require(!inputsList.isEmpty(), Code.DATASET, "No readable images in " + folderPath);
         DatasetToBinary dataset = new DatasetToBinary();
         dataset.inputs = inputsList.toArray(new double[0][]);
         dataset.targets = targetsList.toArray(new double[0][]);
@@ -73,15 +78,16 @@ public class DatasetToBinary implements Serializable {
      * 🔹 Converts a single image file into a dataset with one input sample.
      */
     public static DatasetToBinary createFromSingleImage(String imagePath, int width, int height) throws Exception {
+        require(imagePath != null && !imagePath.isBlank(), Code.DATASET, "Image path is required");
         File imgFile = new File(imagePath);
 
         if (!imgFile.exists() || !imgFile.isFile()) {
-            throw new RuntimeException("❌ Image file not found: " + imgFile.getAbsolutePath());
+            throw error(Code.DATASET, "❌ Image file not found: " + imgFile.getAbsolutePath());
         }
 
-        BufferedImage img = ImageIO.read(imgFile);
+        BufferedImage img = readImage(imgFile);
         if (img == null) {
-            throw new RuntimeException("⚠️ Invalid or unreadable image: " + imagePath);
+            throw error(Code.DATASET, "⚠️ Invalid or unreadable image: " + imagePath);
         }
 
         double[] pixels = imageToPixels(img, width, height);
@@ -100,6 +106,7 @@ public class DatasetToBinary implements Serializable {
      * 🔹 Helper to convert BufferedImage → normalized pixel array.
      */
     private static double[] imageToPixels(BufferedImage img, int width, int height) {
+        require(width > 0 && height > 0 && (long)width * height <= Integer.MAX_VALUE, Code.DATASET, "Invalid image dimensions: " + width + " x " + height);
         BufferedImage gray = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
         gray.getGraphics().drawImage(img, 0, 0, width, height, null);
 
@@ -118,11 +125,12 @@ public class DatasetToBinary implements Serializable {
      * 🔹 Save dataset object to binary file (.dat)
      */
     public void save(String fileName) {
+        require(fileName != null && !fileName.isBlank(), Code.PERSISTENCE, "Dataset save path is required");
         try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(fileName))) {
             oos.writeObject(this);
             System.out.println("💾 Dataset saved to: " + fileName);
-        } catch (IOException e) {
-            throw new RuntimeException("Error saving dataset: " + e.getMessage());
+        } catch (IOException | SecurityException e) {
+            throw context(Code.PERSISTENCE, "Cannot save dataset to " + fileName, e);
         }
     }
 
@@ -130,13 +138,21 @@ public class DatasetToBinary implements Serializable {
      * 🔹 Load dataset object from file (.dat)
      */
     public static DatasetToBinary load(String fileName) {
+        require(fileName != null && !fileName.isBlank(), Code.PERSISTENCE, "Dataset load path is required");
         try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(fileName))) {
-            DatasetToBinary ds = (DatasetToBinary) ois.readObject();
+            Object value = ois.readObject();
+            require(value instanceof DatasetToBinary, Code.PERSISTENCE, "File does not contain a dataset: " + fileName);
+            DatasetToBinary ds = (DatasetToBinary) value;
             System.out.println("📂 Dataset loaded from: " + fileName);
             return ds;
-        } catch (IOException | ClassNotFoundException e) {
-            throw new RuntimeException("Error loading dataset: " + e.getMessage());
+        } catch (IOException | ClassNotFoundException | SecurityException e) {
+            throw context(Code.PERSISTENCE, "Cannot load dataset from " + fileName, e);
         }
+    }
+
+    private static BufferedImage readImage(File file) {
+        try { return ImageIO.read(file); }
+        catch (IOException | SecurityException e) { throw context(Code.DATASET, "Cannot read image " + file, e); }
     }
 
     // Accessors

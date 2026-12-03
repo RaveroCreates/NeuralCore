@@ -1,5 +1,7 @@
 package NeuralNetwork;
 
+import static NeuralNetwork.exceptions.NeuralCoreException.*;
+
 import NeuralNetwork.Initializer.CompositeInitializer;
 import NeuralNetwork.LearningRate.LearningRateInterface;
 import NeuralNetwork.ActivationFunctions.hidden.HiddenActivationFunction;
@@ -14,15 +16,25 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class NeuralNetworkCore implements Serializable {
+    private static final long serialVersionUID = -1172907009616769331L;
 
      public InputLayer inputLayer;
      public ArrayList<HiddenLayer> hiddenLayers = new ArrayList<>();
     public OutputLayer outputLayer;
      public LossFunction lossFunction;
      public String[] labels;
+     private transient boolean forwardReady;
 
     public NeuralNetworkCore(int inputSize, int[] hiddenNeuronsSize, HiddenActivationFunction hiddenActivationFunction,
                              CompositeInitializer hiddenInitializer, int outputSize, OutputActivationFunction outputActivationFunction, CompositeInitializer outputInitializer, LossFunction lossFunction) throws InterruptedException {
+        require(inputSize > 0 && outputSize > 0, Code.CONFIGURATION, "Input and output sizes must be positive");
+        require(lossFunction != null && outputInitializer != null, Code.CONFIGURATION, "Loss function and output initializer are required");
+        if (hiddenNeuronsSize != null && hiddenNeuronsSize.length > 0) {
+            require(hiddenInitializer != null && hiddenActivationFunction != null, Code.CONFIGURATION, "Hidden layers require an initializer and activation");
+            for (int i = 0; i < hiddenNeuronsSize.length; i++)
+                require(hiddenNeuronsSize[i] > 0, Code.CONFIGURATION, "Hidden layer " + (i + 1) + " must have positive size");
+        }
+        try {
         int prevlength=inputSize;
         this.lossFunction=lossFunction;
         inputLayer = new InputLayer(inputSize);
@@ -36,13 +48,17 @@ public class NeuralNetworkCore implements Serializable {
                 prevlength = hiddenNeuronsSize[i];
             }
         }
-        if(outputSize>prevlength) throw new RuntimeException("Make Sure Length of output Neuron is smaller from previous");
+        if (outputSize > prevlength) throw error(Code.CONFIGURATION, "Output size " + outputSize + " exceeds previous layer size " + prevlength + " (current architecture restriction)");
         outputLayer = new OutputLayer(prevlength,outputSize,outputSize,outputInitializer,outputActivationFunction);        // Optional: pass prebuilt output layer
-
+        } catch (RuntimeException e) {
+            throw context(Code.NETWORK, "Network construction failed", e);
+        }
     }
 
     // Simple forward pass through layers
     public double[] forward(double[] input) {
+        forwardReady = false;
+        try {
         inputLayer.setNeuronsValue(input);
         double[] currentOutput = inputLayer.getNeuronsValue();
 
@@ -54,7 +70,13 @@ public class NeuralNetworkCore implements Serializable {
 
 //       System.out.println("Output Layer Output"+Arrays.toString(outputLayer.forward(currentOutput)));
 //        System.out.println();
-        return outputLayer.forward(currentOutput);
+        double[] result = outputLayer.forward(currentOutput);
+        forwardReady = true;
+        return result;
+
+        } catch (RuntimeException e) {
+            throw context(Code.NETWORK, "Forward propagation failed", e);
+        }
     }
 
     /**
@@ -64,7 +86,7 @@ public class NeuralNetworkCore implements Serializable {
     public int predict(double[] input) {
         double[] output = forward(input);
         if (output.length == 0) {
-            throw new IllegalStateException("Cannot predict with an empty output layer");
+            throw error(Code.STATE, "Cannot predict with an empty output layer");
         }
         if (output.length == 1) {
             return output[0] >= 0.5 ? 1 : 0;
@@ -81,6 +103,8 @@ public class NeuralNetworkCore implements Serializable {
 
     // Backward pass: backpropagation
     public void backward(double[] expected,double learningRate) {
+        learningRate(learningRate);
+        try {
         generateDelta(expected);
 
         outputLayer.updateLayer(learningRate);
@@ -89,10 +113,19 @@ public class NeuralNetworkCore implements Serializable {
             HiddenLayer currentLayer = hiddenLayers.get(i);
             currentLayer.updateLayer(learningRate);
         }
+
+        } catch (RuntimeException e) {
+            forwardReady = false;
+            throw context(Code.NETWORK, "Backpropagation or parameter update failed; parameters may be partially updated", e);
+        }
     }
 
     public void generateDelta(double[] expected)
     {
+        require(forwardReady, Code.STATE, "Run a successful forward pass before calculating gradients");
+        shape(expected, outputLayer.getSize(), "Target");
+        vector(expected, "Target");
+        try {
         // Calculate delta
         outputLayer.calculateDelta(expected, lossFunction);
 
@@ -109,9 +142,17 @@ public class NeuralNetworkCore implements Serializable {
             nextDelta = currentLayer.getDelta();
             nextWeights = currentLayer.getWeights();
         }
+
+        } catch (RuntimeException e) {
+            throw context(Code.NETWORK, "Gradient calculation failed", e);
+        }
     }
 
     public double[] train(double[][] inputs, double[][] targets, int epochs, LearningRateInterface learningRateInterface, double initialLearningRate) {
+        require(inputs != null && targets != null && inputs.length > 0 && inputs.length == targets.length,
+                Code.SHAPE, "Training requires nonempty inputs and one target per sample");
+        require(epochs > 0 && learningRateInterface != null, Code.CONFIGURATION, "Training requires positive epochs and a learning-rate schedule");
+        learningRate(initialLearningRate);
         double[] loss= new double[epochs];
         if (learningRateInterface instanceof NeuralNetwork.LearningRate.PolynomialDecay) {
              ((NeuralNetwork.LearningRate.PolynomialDecay) learningRateInterface).maxEpoch=epochs;
@@ -119,10 +160,18 @@ public class NeuralNetworkCore implements Serializable {
 
         for (int epoch = 0; epoch < epochs; epoch++) {
             double totalLoss = 0;
-            double lr= learningRateInterface.getLearningRate(epoch,initialLearningRate);
+            double lr;
+            try {
+                lr = learningRateInterface.getLearningRate(epoch,initialLearningRate);
+                learningRate(lr);
+            } catch (RuntimeException e) {
+                throw context(Code.TRAINING, "Epoch " + (epoch + 1) + ": learning rate schedule " + learningRateInterface.getClass().getSimpleName(), e);
+            }
 
             // Loop over all training examples
             for (int i = 0; i < inputs.length; i++) {
+                try {
+                if (Thread.currentThread().isInterrupted()) throw error(Code.INTERRUPTED, "Training interrupted");
                 double[] input = inputs[i];
                 double[] target = targets[i];
 
@@ -130,10 +179,24 @@ public class NeuralNetworkCore implements Serializable {
                 double[] output = forward(input);
 
                 // 2️⃣ Compute loss for this sample
-                totalLoss += lossFunction.loss(target, output);
+                double sampleLoss;
+                try {
+                    shape(target, output.length, "Target");
+                    vector(target, "Target");
+                    sampleLoss = lossFunction.loss(target, output);
+                    finite(sampleLoss, "Loss");
+                    finite(totalLoss + sampleLoss, "Accumulated loss");
+                } catch (RuntimeException e) {
+                    throw context(Code.LOSS, lossFunction.getClass().getSimpleName() + " loss calculation failed", e);
+                }
+                totalLoss += sampleLoss;
 
                 // 3️⃣ Backpropagation
                 backward(target,lr);
+                } catch (RuntimeException e) {
+                    forwardReady = false;
+                    throw context(Code.TRAINING, "Epoch " + (epoch + 1) + "/" + epochs + ", sample " + (i + 1) + "/" + inputs.length + " failed", e);
+                }
             }
             loss[epoch]=totalLoss / inputs.length;
 
@@ -204,15 +267,12 @@ public class NeuralNetworkCore implements Serializable {
         return sb.toString();
     }
 
-    public String toString()
-    {
-        return  inputLayer.toString() +"\n"+
-                hiddenLayers.getFirst().toString()+"\n"+
-                outputLayer.toString()+"\n"+
-                "[LossFunction]\n"+
-                "LossFunction: "+lossFunction.getClass().getSimpleName()+",\n"+
-                "[/LossFunction]";
-
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder().append(inputLayer).append("\n");
+        for (HiddenLayer layer : hiddenLayers) sb.append(layer).append("\n");
+        return sb.append(outputLayer).append("\n[LossFunction]\nLossFunction: ")
+                .append(lossFunction.getClass().getSimpleName()).append(",\n[/LossFunction]").toString();
     }
 
     public void setLabels(String[] labels) {
