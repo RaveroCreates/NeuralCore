@@ -1,6 +1,7 @@
 package NeuralNetwork.layers.output;
 
 import NeuralNetwork.Initializer.CompositeInitializer;
+import NeuralNetwork.ActivationFunctions.output.ONull;
 import NeuralNetwork.ActivationFunctions.output.OutputActivationFunction;
 import NeuralNetwork.ActivationFunctions.output.SoftMax;
 import NeuralNetwork.layers.TrainableLayer;
@@ -15,7 +16,9 @@ public class OutputLayer extends TrainableLayer implements OutputLayerInterface 
     public OutputLayer(int prevLength, int size, int nextLength, CompositeInitializer outputInitializer,OutputActivationFunction outputActivationFunction) throws InterruptedException {
 
        super(prevLength,size,nextLength,outputInitializer,"data/Weights/outputLayer.csv","data/Bias/outputLayer.csv");
-       this.outputActivationFunction=outputActivationFunction;
+       this.outputActivationFunction = outputActivationFunction == null
+               ? new ONull()
+               : outputActivationFunction;
     }
 
     // Predict class index and probability
