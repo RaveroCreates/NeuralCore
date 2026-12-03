@@ -3,11 +3,12 @@ package NeuralNetwork.lossfunction;
 public class CrossEntropy implements LossFunction{
     @Override
     public double loss(double[] expected, double[] derived) {
-        double ans=0;
+        double sum = 0.0;
         for (int i = 0; i < expected.length; i++) {
-            ans+= expected[i]*Math.log(derived[i]+1e-15);
+            if (expected[i] == 0.0) continue;
+            sum -= expected[i] * Math.log(Math.max(derived[i], Double.MIN_VALUE));
         }
-        return -ans;
+        return sum;
     }
 
     @Override
