@@ -130,7 +130,7 @@ public class NeuralNetworkCore implements Serializable {
                 double[] output = forward(input);
 
                 // 2️⃣ Compute loss for this sample
-                totalLoss += lossFunction.loss(output, target);
+                totalLoss += lossFunction.loss(target, output);
 
                 // 3️⃣ Backpropagation
                 backward(target,lr);
