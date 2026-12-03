@@ -17,7 +17,7 @@ public class MeanSquareMethod implements LossFunction {
         double[] derivative = new double[expected.length];
 
         for (int i = 0; i < derivative.length; i++) {
-            derivative[i]= derived[i]-expected[i];
+            derivative[i] = (2.0 / derived.length) * (derived[i] - expected[i]);
         }
         return derivative;
     }
