@@ -1,3 +1,4 @@
+import {exhibit} from './exhibit.js';
 import {$,esc,opt,f,pct,icon,metrics,lossChart,download} from './ui.js';
 import {loadDemo,unflatten,normalize,forward,evaluate,paramCount,weightCount,prepareCSV,readCSV} from './model.js';
 import {networkPage} from './network.js';
@@ -15,7 +16,26 @@ function saved(store){return new Promise((resolve,reject)=>{const q=db.transacti
 async function put(store,value){if(!db)return false;try{await new Promise((ok,fail)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).put(value);tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);tx.onerror=()=>fail(tx.error)});return true}catch{return false}}
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open)$('dialogBody').replaceChildren()});
 function dialog(html){$('dialogBody').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
-function route(){const next=location.hash.slice(1);page=names[next]?next:'network';stop();$('view').onclick=$('view').oninput=null;$('view').replaceChildren();$('nav').querySelectorAll('a').forEach(n=>{n.classList.toggle('active',n.dataset.id===page);if(n.dataset.id===page)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});document.querySelector('.sidebar').classList.remove('open');render();window.scrollTo(0,0)}
+const exhibition={sample:0,epoch:24,unit:null};
+function route(){
+ const next=location.hash.slice(1);
+ page=Object.hasOwn(names,next)||next==='trace'?next:'home';
+ const exhibitPage=page==='home'||page==='trace';
+ stop();
+ $('view').onclick=$('view').oninput=null;
+ $('view').replaceChildren();
+ document.body.dataset.page=page;
+ $('nav').hidden=exhibitPage;
+ document.querySelector('.heading').hidden=exhibitPage;
+ document.querySelectorAll('#nav a,.toplinks a').forEach(link=>{
+   const active=link.hash==='#'+page || (link.matches('.toplinks a')&&link.hash==='#network'&&!exhibitPage);
+   link.classList.toggle('active',active);
+   if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+ });
+ document.title=(exhibitPage?(page==='home'?'Overview':'Digit atlas'):names[page])+' · Neural Studio';
+ render();
+ window.scrollTo(0,0);
+}
 function go(p){if(location.hash==='#'+p)route();else location.hash=p}
 function stop(){s.playing=false;clearInterval(clock);clock=null}
 function setEpoch(v){stop();const run=runs.get(s.active);s.epoch=Math.max(0,Math.min(run.frames.length-1,Math.round(Number(v)||0)));render()}
@@ -26,10 +46,14 @@ function chooseData(id){Object.assign(s,{dataId:id,split:'train',classFilter:-1,
 function updateRuns(){const select=$('run');select.innerHTML=[...runs.values()].map(v=>opt(v.id,v.name)).join('');select.value=s.active}
 function reportFor(ds,run,layers){const key=run.id+'@'+s.epoch;if(!cache.has(key)){if(cache.size>100)cache.delete(cache.keys().next().value);cache.set(key,evaluate(ds,layers))}return cache.get(key)}
 function render(){
+ if(page==='home'||page==='trace'){
+   const ds=datasets.get('d'),run=runs.get('d');
+   return exhibit({ds,run,openDigit:(sample,epoch)=>{activate('d');s.sample=sample;s.epoch=epoch;s.focus=true;s.sel={l:3,i:forward(normalize(ds.valid[sample],ds),unflatten(run.frames[epoch],run.shape)).p.reduce((best,v,i,a)=>v>a[best]?i:best,0)};go('network')}},exhibition,page==='trace');
+ }
  const run=runs.get(s.active);if(!run)return;const ds=datasets.get(run.dsId),layers=unflatten(run.frames[s.epoch],run.shape),old=unflatten(run.frames[Math.max(0,s.epoch-1)],run.shape);
  const pred=forward(normalize(ds.valid[s.sample],ds),layers),report=reportFor(ds,run,layers);
  $('view').onclick=$('view').oninput=null;
- $('breadcrumb').textContent=names[page];$('eyebrow').textContent=page==='network'?(run.reference?'Reference experiment':'Browser experiment')+' / '+ds.labels.length+' classes':page==='insights'?'Experiment analysis':page==='predict'?'Local inference':'Workspace';
+ $('eyebrow').textContent=page==='network'?(run.reference?'Reference experiment':'Browser experiment')+' / '+ds.labels.length+' classes':page==='insights'?'Experiment analysis':page==='predict'?'Local inference':'Workspace';
  $('title').textContent=page==='network'?run.name:names[page];$('subtitle').textContent=descriptions[page];$('runTools').hidden=!['network','insights','predict'].includes(page);updateRuns();
  const delta=run.loss[0][1]-run.loss[s.epoch][1];
  const stats=metrics([['Validation accuracy',pct(report.accuracy),ds.valid.length+' held-out samples'],['Validation loss',f(run.loss[s.epoch][1]),(delta>=0?'↓ ':'↑ ')+f(Math.abs(delta))+' since epoch 0'],['Epoch',s.epoch+' / '+(run.frames.length-1),'Selected checkpoint'],['Parameters',paramCount(run.shape).toLocaleString(),run.shape.join(' → ')]]);
@@ -90,7 +114,7 @@ async function init(){
  $('nav').innerHTML=Object.entries(names).map(([id,label])=>'<a href="#'+id+'" data-id="'+id+'">'+icon(navIcons[id])+'<span>'+label+'</span></a>').join('');
  const demo=await Promise.all(['v','d'].map(loadDemo));for(const {ds,run} of demo){datasets.set(ds.key,ds);runs.set(run.id,run)}
  try{db=await storage();for(const ds of await saved('datasets'))datasets.set(ds.key,ds);for(const r of await saved('runs'))if(datasets.has(r.dsId))runs.set(r.id,r)}catch{toast('Browser storage unavailable. Runs will stay in this session.')}
- $('menu').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');$('new').onclick=newRun;$('run').onchange=()=>{activate($('run').value);render()};activate('v');
+ exhibition.sample=Math.max(0,datasets.get('d').vy.indexOf(7));$('new').onclick=newRun;$('run').onchange=()=>{activate($('run').value);render()};activate('v');
  window.addEventListener('hashchange',route);$('loading').hidden=true;$('app').hidden=false;route();
 }
 init().catch(e=>{$('loading').textContent='Could not open the workspace. '+e.message});
