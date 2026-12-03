@@ -7,11 +7,33 @@ import NeuralNetwork.ActivationFunctions.output.ONull;
 import NeuralNetwork.ActivationFunctions.output.OutputActivationFunction;
 import NeuralNetwork.ActivationFunctions.output.SoftMax;
 import NeuralNetwork.layers.TrainableLayer;
-import NeuralNetwork.lossfunction.CrossEntropy;
 import NeuralNetwork.lossfunction.LossFunction;
 
 public class OutputLayer extends TrainableLayer implements OutputLayerInterface {
     private static final long serialVersionUID = -8411493336662987187L;
+
+    // Transient so the existing serialized parameter/state layout stays intact.
+    private transient OutputLayerCalculation sequentialCalculation;
+
+    int calculationInputSize() { return prevLayerNumberOfNeurons; }
+    OutputActivationFunction calculationActivation() { return outputActivationFunction; }
+
+    private OutputLayerCalculation sequentialCalculation() {
+        if (sequentialCalculation == null) {
+            sequentialCalculation = new OutputLayerCalculation(this);
+        }
+        sequentialCalculation.restoreState(input, outputBeforeActivation, output, delta);
+        return sequentialCalculation;
+    }
+
+    private void copyCalculationState(OutputLayerCalculation calculation) {
+        input = calculation.getInput();
+        outputBeforeActivation = calculation.getOutputBeforeActivation();
+        output = calculation.getOutput();
+        delta = calculation.getDelta();
+    }
+
+
 
     private final OutputActivationFunction outputActivationFunction;
 
@@ -45,100 +67,21 @@ public class OutputLayer extends TrainableLayer implements OutputLayerInterface 
 
     // Forward pass (returns activated outputs)
     public double[] forward(double[] input) {
-        delta = null;
-        output = null;
-        outputBeforeActivation = null;
-        shape(input, prevLayerNumberOfNeurons, "Output layer" + " input");
-        vector(input, "Output layer" + " input");
+        OutputLayerCalculation calculation = sequentialCalculation();
         try {
-
-        boolean flag=outputActivationFunction==null;
-        this.input = input;
-        output = new double[neurons];
-        outputBeforeActivation= new double[neurons];
-//        System.out.println();
-//        System.out.println("z:");
-        for (int i = 0; i < neurons; i++) {
-            double result = 0;
-            for (int j = 0; j < prevLayerNumberOfNeurons; j++) {
-                result += input[j] * weights[j][i];
-            }
-            result += bias[i];
-            outputBeforeActivation[i] = result;
-//            System.out.print(result+",");
-            if(flag) output[i]=outputBeforeActivation[i];
-        }
-//        System.out.println();
-        try {
-            vector(outputBeforeActivation, "Output logits");
-            if(!flag) output = outputActivationFunction.activate(outputBeforeActivation);
-            shape(output, neurons, "Activation result");
-            vector(output, "Activation result");
-        } catch (RuntimeException e) {
-            throw context(Code.ACTIVATION, "Output activation failed: " + (flag ? "identity" : outputActivationFunction.getClass().getSimpleName()), e);
-        }
-        return output;
-
-        } catch (RuntimeException e) {
-            output = null; outputBeforeActivation = null;
-            throw context(Code.LAYER, "Output layer" + " forward failed", e);
+            return calculation.forward(input);
+        } finally {
+            copyCalculationState(calculation);
         }
     }
 
 
     public void calculateDelta(double[] expected, LossFunction lossFunction) {
-        delta = null;
-        require(output != null && outputBeforeActivation != null, Code.STATE, "Run forward before calculating output gradients");
-        shape(expected, neurons, "Output target");
-        vector(expected, "Output target");
-        require(lossFunction != null, Code.CONFIGURATION, "Loss function is required");
+        OutputLayerCalculation calculation = sequentialCalculation();
         try {
-        delta = new double[neurons];
-
-        if (outputActivationFunction instanceof SoftMax) {
-            if (lossFunction instanceof CrossEntropy) {
-                double targetSum = 0.0;
-                for (double target : expected) targetSum += target;
-                require(Math.abs(targetSum - 1.0) <= 1e-9, Code.LOSS, "Softmax + CrossEntropy targets must sum to 1; got " + targetSum);
-                for (int i = 0; i < neurons; i++) {
-                    if(expected[i]>1 || expected[i]<0) throw error(Code.LOSS, "Softmax target at index " + i + " must be between 0 and 1");
-//                    System.out.println("delta i:"+output[i]+"-"+expected[i]);
-                    delta[i] = output[i] - expected[i];
-                }
-//                System.out.println("Hey");
-//                System.out.println(Arrays.toString(delta));
-            } else {
-                throw error(Code.CONFIGURATION, "SoftMax currently supports CrossEntropy only; received " + lossFunction.getClass().getSimpleName());
-            }
-        }
-        else {
-            double[] dc_da, da_dz;
-            try {
-                dc_da = lossFunction.derivative(expected, output);
-                shape(dc_da, neurons, "Loss derivative");
-                vector(dc_da, "Loss derivative");
-            } catch (RuntimeException e) {
-                throw context(Code.LOSS, lossFunction.getClass().getSimpleName() + " derivative failed", e);
-            }
-            try {
-                da_dz = (outputActivationFunction == null ? new ONull() : outputActivationFunction).derivative(outputBeforeActivation,output);
-                shape(da_dz, neurons, "Activation derivative");
-                vector(da_dz, "Activation derivative");
-            } catch (RuntimeException e) {
-                throw context(Code.ACTIVATION, "Output activation derivative failed", e);
-            }
-            for (int i = 0; i < neurons; i++) {
-                delta[i] = dc_da[i] * da_dz[i];
-                finite(delta[i], "Output gradient");
-            }
-//            System.out.println(Arrays.toString(dc_da));
-//            System.out.println(Arrays.toString(da_dz));
-//            System.out.println(Arrays.toString(delta));
-    }
-
-        } catch (RuntimeException e) {
-            delta = null;
-            throw context(Code.LAYER, "Output layer gradient failed", e);
+            calculation.calculateDelta(expected, lossFunction);
+        } finally {
+            copyCalculationState(calculation);
         }
     }
 

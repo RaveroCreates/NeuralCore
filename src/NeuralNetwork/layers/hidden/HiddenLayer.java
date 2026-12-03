@@ -9,6 +9,28 @@ import NeuralNetwork.layers.TrainableLayer;
 public class HiddenLayer extends TrainableLayer implements HiddenLayerInterface {
     private static final long serialVersionUID = 186136077388980714L;
 
+    // Transient so the existing serialized parameter/state layout stays intact.
+    private transient HiddenLayerCalculation sequentialCalculation;
+
+    int calculationInputSize() { return prevLayerNumberOfNeurons; }
+
+    private HiddenLayerCalculation sequentialCalculation() {
+        if (sequentialCalculation == null) {
+            sequentialCalculation = new HiddenLayerCalculation(this);
+        }
+        sequentialCalculation.restoreState(input, outputBeforeActivation, output, delta);
+        return sequentialCalculation;
+    }
+
+    private void copyCalculationState(HiddenLayerCalculation calculation) {
+        input = calculation.getInput();
+        outputBeforeActivation = calculation.getOutputBeforeActivation();
+        output = calculation.getOutput();
+        delta = calculation.getDelta();
+    }
+
+
+
     public final HiddenActivationFunction activationFunction;
     public int layerNumber;
     public int[] layerCounts;
@@ -25,40 +47,11 @@ public class HiddenLayer extends TrainableLayer implements HiddenLayerInterface 
 
 
     public double[] forward(double[] input) {
-        delta = null;
-        output = null;
-        outputBeforeActivation = null;
-        shape(input, prevLayerNumberOfNeurons, "Hidden layer " + layerNumber + " input");
-        vector(input, "Hidden layer " + layerNumber + " input");
+        HiddenLayerCalculation calculation = sequentialCalculation();
         try {
-        this.input=input;
-        output = new double[neurons];
-        outputBeforeActivation= new double[neurons];
-//        System.out.println("Weights Before Activation Function:");
-        for(int i=0;i<neurons;i++)
-        {
-            double result=0;
-            for(int j=0;j<prevLayerNumberOfNeurons;j++)
-            {
-                result+=input[j]*weights[j][i];
-            }
-            result+=bias[i];
-            outputBeforeActivation[i]=result;
-//            System.out.print(result+",");
-            try {
-                finite(result, "Pre-activation");
-                output[i]=activationFunction.activate(outputBeforeActivation[i]);
-                finite(output[i], "Activation output");
-            } catch (RuntimeException e) {
-                throw context(Code.ACTIVATION, activationFunction.getClass().getSimpleName() + " at neuron " + i, e);
-            }
-        }
-//        System.out.println();
-        return output;
-
-        } catch (RuntimeException e) {
-            output = null; outputBeforeActivation = null;
-            throw context(Code.LAYER, "Hidden layer " + layerNumber + " forward failed", e);
+            return calculation.forward(input);
+        } finally {
+            copyCalculationState(calculation);
         }
     }
 
@@ -89,39 +82,12 @@ public class HiddenLayer extends TrainableLayer implements HiddenLayerInterface 
         }
     }
 
-    public void calculateDelta(double[][] nextLayerWeights , double[]  nextLayerDelta)
-    {
-        delta = null;
-        require(output != null && outputBeforeActivation != null, Code.STATE, "Run forward before calculating hidden gradients");
-        vector(nextLayerDelta, "Next layer gradient");
-        require(nextLayerWeights != null && nextLayerWeights.length == neurons, Code.SHAPE, "Next-layer weight row count must equal " + neurons);
-        for (double[] row : nextLayerWeights) shape(row, nextLayerDelta.length, "Next-layer weight row");
+    public void calculateDelta(double[][] nextLayerWeights, double[] nextLayerDelta) {
+        HiddenLayerCalculation calculation = sequentialCalculation();
         try {
-        delta= new double[neurons];
-
-        for (int i = 0; i <neurons; i++) {
-            double temp=0;
-//            System.out.println("For Neuron "+i);
-            for (int j = 0; j < nextLayerDelta.length; j++) {
-                temp+=nextLayerWeights[i][j]*nextLayerDelta[j];
-//                System.out.println(temp+"="+nextLayerWeights[i][j]+"*"+nextLayerDelta[j]+",");
-            }
-//            System.out.println();
-//            System.out.println("Delta Before Activation:"+temp);
-//            System.out.println("z:"+outputBeforeActivation[i]+" a:"+output[i]);
-              try {
-                  delta[i]=temp* activationFunction.derivative(outputBeforeActivation[i],output[i]);
-                  finite(delta[i], "Hidden gradient");
-              } catch (RuntimeException e) {
-                  throw context(Code.ACTIVATION, activationFunction.getClass().getSimpleName() + " derivative at neuron " + i, e);
-              }
-//            System.out.println(delta[i]);
-//            System.out.println();
-        }
-
-        } catch (RuntimeException e) {
-            delta = null;
-            throw context(Code.LAYER, "Hidden layer " + layerNumber + " gradient failed", e);
+            calculation.calculateDelta(nextLayerWeights, nextLayerDelta);
+        } finally {
+            copyCalculationState(calculation);
         }
     }
 
