@@ -8,6 +8,16 @@ NeuralCore is a lightweight, extensible neural network framework designed to giv
 
 ## Features
 
+### Interactive network lab
+
+Open the [live Network Lab](https://neuralcore-jet.vercel.app) to inspect a dense network, edit an input, trace a sample gradient, or replay training. Start with the recorded Iris classifier or import your own `.ncrun` model. The **Field guide** includes a Kaggle notebook and downloadable Java, PyTorch, and Keras tools. Training runs in a browser worker and completed checkpoints are saved in IndexedDB on the current device.
+
+Run the frontend with Node 22.12+ or 24 and `npm ci`, then `npm run dev`. Use `npm run build` for a production build and `npm test` on Node 24 for the reference calculations. See [the recording toolkit](integrations/README.md) for model conversion and the run format. To rebuild its downloadable ZIP, set `JAVA_HOME` to a JDK 17+ installation and run `python integrations/build_kit.py`.
+
+The bundled example uses the [UCI Iris dataset](https://archive.ics.uci.edu/dataset/53/iris) by R. A. Fisher, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Regenerate the example checkpoints with `node lab-tests/make-demo.ts` on Node 24.
+
+### Java engine
+
 * Fully customizable neural network architecture
 * Forward propagation and backpropagation from scratch
 * Hidden and output activation functions

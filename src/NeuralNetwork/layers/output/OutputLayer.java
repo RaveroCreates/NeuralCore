@@ -17,6 +17,7 @@ public class OutputLayer extends TrainableLayer implements OutputLayerInterface 
 
     int calculationInputSize() { return prevLayerNumberOfNeurons; }
     OutputActivationFunction calculationActivation() { return outputActivationFunction; }
+    public OutputActivationFunction getActivation() { return calculationActivation(); }
 
     private OutputLayerCalculation sequentialCalculation() {
         if (sequentialCalculation == null) {
