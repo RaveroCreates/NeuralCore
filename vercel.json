@@ -1,1 +1,10 @@
-{"framework":"vite","buildCommand":"npm run build","outputDirectory":"dist"}
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/kaggle.mjs": {
+      "includeFiles": "{server/train.py,public/downloads/neuralcore-kit.zip}"
+    }
+  }
+}

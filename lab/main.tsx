@@ -22,6 +22,7 @@ import {
 import Graph, { type Picked } from "./Graph";
 import Inputs from "./Input";
 import Train, { type Training } from "./Train";
+import Kaggle, { type KaggleSession } from "./Kaggle";
 import { Prediction, Inspector, Timeline } from "./Inspector";
 import { forward, validate, type Frame, type Run, type Sample } from "./core";
 import { download, persist, restore } from "./io";
@@ -63,6 +64,8 @@ function Guide() {
   return (
     <div className="stack guide">
       <h3>Train with Kaggle</h3>
+      <p>Choose <b>Train a network → Kaggle</b> to connect your account, submit a private training job, and open the recorded epochs here.</p>
+      <h3>Run the notebook manually</h3>
       <ol>
         <li>
           Download the notebook and toolkit below. Import the notebook into
@@ -120,6 +123,8 @@ function Guide() {
   );
 }
 function App() {
+  const [compute, setCompute] = useState<"browser" | "kaggle">("browser");
+  const [kaggleSession, setKaggleSession] = useState<KaggleSession>();
   const [run, R] = useState<Run>(),
     [s, S] = useState<Sample>(),
     [index, I] = useState(0),
@@ -549,7 +554,12 @@ function App() {
       )}
       {modal === "train" && run && (
         <Modal title="Train a network" close={() => M("")}>
-          <Train current={run} start={train} />
+          <div className="compute-picker" role="group" aria-label="Training location">
+            <button aria-pressed={compute === "browser"} onClick={() => setCompute("browser")}>This browser</button>
+            <button aria-pressed={compute === "kaggle"} onClick={() => setCompute("kaggle")}>Kaggle</button>
+          </div>
+          {compute === "browser" ? <Train current={run} start={train} /> :
+            <Kaggle session={kaggleSession} connect={setKaggleSession} open={open} />}
         </Modal>
       )}
       {modal === "guide" && (
