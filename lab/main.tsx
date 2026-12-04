@@ -462,7 +462,7 @@ function App() {
               choose={(n) => {
                 if (!pinned) {
                   P(n);
-                  setFocusLinks(true);
+                  setFocusLinks(n.layer > 0);
                 } else
                   F(
                     "Unpin the inspector to select another neuron or connection.",

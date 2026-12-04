@@ -66,35 +66,25 @@ export default function Graph({
     [ascending, setAscending] = useState(false),
     [page, setPage] = useState(0),
     [tableLayer, setTableLayer] = useState(1);
-  const sizes = t.a.map((a) => a.length),
-    positions = sizes.map((n, l) => {
-      const base =
-        n <= 9
-          ? Array.from({ length: n }, (_, i) => i)
-          : Array.from({ length: 5 }, (_, i) => i);
-      if (n > 9 && sel.layer === l && !base.includes(sel.node))
+  const sizes = t.a.map((a) => a.length);
+  const linkCount = sizes.slice(1).reduce((count, n, l) => count + sizes[l] * n, 0);
+  const compact = linkCount > 4000 || Math.max(...sizes) > 80;
+  const positions = sizes.map((n, l) => {
+      const count = compact && n > 9 ? 5 : n;
+      const base = Array.from({length: count}, (_, i) => i);
+      if (count < n && sel.layer === l && !base.includes(sel.node))
         base[base.length - 1] = sel.node;
-      if (n > 9 && sel.layer === l + 1) {
-        const incoming = f.params[l].weights
-          .map((row, i) => ({
-            i,
-            v: Math.abs(row[sel.node] * (mode === "Signal" ? t.a[l][i] : 1)),
-          }))
-          .sort((a, b) => b.v - a.v);
-        const visible = incoming.slice(0, 5).map((e) => e.i);
-        if (sel.from !== undefined && !visible.includes(sel.from))
-          visible[visible.length - 1] = sel.from;
-        return visible;
-      }
+      if (count < n && sel.layer === l + 1 && sel.from !== undefined && !base.includes(sel.from))
+        base[base.length - 1] = sel.from;
       return base;
     });
   const width = Math.max(580, 144 * sizes.length),
-    height = 290,
+    height = Math.max(290, 80 + 34 * (Math.max(...positions.map(nodes => nodes.length)) - 1)),
     x = (l: number) => 52 + (l * (width - 104)) / (sizes.length - 1),
     y = (l: number, i: number) =>
-      148 +
+      height / 2 + 3 +
       (positions[l].indexOf(i) - (positions[l].length - 1) / 2) *
-        Math.min(41, 202 / Math.max(1, positions[l].length - 1));
+        Math.min(41, (height - 88) / Math.max(1, positions[l].length - 1));
   const reverse = back && target ? backward(r, f.params, t, target) : undefined;
   const edgeValue = (k: number, i: number, j: number) =>
     f.params[k].weights[i][j] *
@@ -104,18 +94,15 @@ export default function Graph({
     .flatMap((group, k) =>
       group.flatMap((j) =>
         positions[k].map((i) => {
-          const incoming = sel.layer === k + 1 && sel.node === j;
-          const outgoing = sel.layer === k && sel.node === i;
-          const focused = focusLinks && (sel.from === undefined
-            ? incoming || outgoing
-            : incoming && sel.from === i);
+          const focused = focusLinks && sel.layer === k + 1 && sel.node === j
+            && (sel.from === undefined || sel.from === i);
           return { l: k + 1, i, j, v: edgeValue(k, i, j), focused };
         }),
       ),
     );
   const max = edges.reduce((m, e) => Math.max(m, Math.abs(e.v)), 0.00001);
-  // SVG paints later paths on top, including their wider click targets.
-  if (focusLinks) edges.sort((a, b) => Number(a.focused) - Number(b.focused));
+  // Paint focused paths last within their own gap so crossing lines stay legible.
+  if (focusLinks) edges.sort((a, b) => a.l - b.l || Number(a.focused) - Number(b.focused));
   const active = (l: number) => (back ? l >= step : l <= step);
   const distributions = t.a.map((values) => {
     if (values.length <= 9) return null;
@@ -297,12 +284,12 @@ export default function Graph({
           </div>
         </div>
       ) : (
-        <div className="plot">
+        <div className="plot" style={height > 290 ? {maxHeight: "min(65vh, 620px)", overflow: "auto"} : undefined}>
           <svg
             viewBox={"0 0 " + width + " " + height}
             role="group"
             aria-label="Interactive network topology"
-            style={{ minWidth: sizes.length > 5 ? width : undefined }}
+            style={{ minWidth: sizes.length > 5 || height > 290 ? width : undefined, height: height > 290 ? height : undefined }}
           >
             {sizes.map((n, l) => (
               <g key={l}>
@@ -310,7 +297,7 @@ export default function Graph({
                   {layerName(l, r.layers.length)}
                 </text>
                 <text x={x(l)} y={height - 9} className="axistext">
-                  {n > 9 ? "5 of " + n : n + " " + (l ? "units" : "features")}
+                  {positions[l].length < n ? positions[l].length + " of " + n : n + " " + (l ? "units" : "features")}
                 </text>
                 {n > 9 && (
                   <title>
@@ -323,7 +310,7 @@ export default function Graph({
               </g>
             ))}
             {edges.map((e) => {
-              const muted = focusLinks && !e.focused;
+              const muted = focusLinks && e.l === sel.layer && !e.focused;
               const strength = Math.sqrt(Math.abs(e.v) / max);
               const col = e.v < 0 ? "#b99be9" : "#b3df78";
               const strengthOpacity = e.focused
@@ -460,7 +447,7 @@ export default function Graph({
       )}
       {distributions.some(Boolean) && (
         <details className="distributions">
-          <summary>Collapsed layer activations</summary>
+          <summary>Layer activation distributions</summary>
           {distributions.map(
             (d, l) =>
               d && (

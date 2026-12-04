@@ -154,7 +154,7 @@ try {
   await page.getByLabel("Layer and neuron").fill("1:11");
   await btn("Find").click();
   await waitText("Neuron 11");
-  await page.getByText("Collapsed layer activations", { exact: true }).click();
+  await page.getByText("Layer activation distributions", { exact: true }).click();
   await page.getByText("Pixel sensitivity", { exact: true }).click();
   await page.locator('canvas[aria-label="Pixel sensitivity"]').waitFor();
   const imageDir = path.join(source, "training-images");
