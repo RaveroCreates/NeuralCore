@@ -123,6 +123,7 @@ function App() {
     [s, S] = useState<Sample>(),
     [index, I] = useState(0),
     [sel, P] = useState<Picked>({ layer: 1, node: 1 }),
+    [focusLinks, setFocusLinks] = useState(false),
     [pinned, Pin] = useState(false),
     [step, G] = useState(0),
     [playing, PlayState] = useState(false),
@@ -161,6 +162,7 @@ function App() {
     I(r.frames.length - 1);
     G(r.layers.length);
     P({ layer: 1, node: 0 });
+    setFocusLinks(false);
     Pin(false);
     RI(undefined);
     RF(undefined);
@@ -262,6 +264,7 @@ function App() {
       if (frame.epoch === 0) {
         S(result.examples[0]);
         P({ layer: 1, node: 0 });
+        setFocusLinks(false);
         Pin(false);
         RI(undefined);
         RF(undefined);
@@ -454,9 +457,13 @@ function App() {
               f={frame}
               t={t}
               sel={sel}
+              focusLinks={focusLinks}
+              showAllLinks={() => setFocusLinks(false)}
               choose={(n) => {
-                if (!pinned) P(n);
-                else
+                if (!pinned) {
+                  P(n);
+                  setFocusLinks(true);
+                } else
                   F(
                     "Unpin the inspector to select another neuron or connection.",
                   );

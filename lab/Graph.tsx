@@ -28,6 +28,8 @@ type Props = {
   f: Frame;
   t: Trace;
   sel: Picked;
+  focusLinks: boolean;
+  showAllLinks: () => void;
   choose: (s: Picked) => void;
   step: number;
   setStep: (s: number) => void;
@@ -42,6 +44,8 @@ export default function Graph({
   f,
   t,
   sel,
+  focusLinks,
+  showAllLinks,
   choose,
   step,
   setStep,
@@ -99,10 +103,19 @@ export default function Graph({
     .slice(1)
     .flatMap((group, k) =>
       group.flatMap((j) =>
-        positions[k].map((i) => ({ l: k + 1, i, j, v: edgeValue(k, i, j) })),
+        positions[k].map((i) => {
+          const incoming = sel.layer === k + 1 && sel.node === j;
+          const outgoing = sel.layer === k && sel.node === i;
+          const focused = focusLinks && (sel.from === undefined
+            ? incoming || outgoing
+            : incoming && sel.from === i);
+          return { l: k + 1, i, j, v: edgeValue(k, i, j), focused };
+        }),
       ),
     );
   const max = edges.reduce((m, e) => Math.max(m, Math.abs(e.v)), 0.00001);
+  // SVG paints later paths on top, including their wider click targets.
+  if (focusLinks) edges.sort((a, b) => Number(a.focused) - Number(b.focused));
   const active = (l: number) => (back ? l >= step : l <= step);
   const distributions = t.a.map((values) => {
     if (values.length <= 9) return null;
@@ -184,7 +197,11 @@ export default function Graph({
             </button>
           ))}
         </div>
-        <span className="mono subtle">{edges.length} visible links</span>
+        {focusLinks ? (
+          <button className="show-links" onClick={showAllLinks}>Show all links</button>
+        ) : (
+          <span className="mono subtle">{edges.length} visible links</span>
+        )}
       </div>
       {search && (
         <form
@@ -306,12 +323,11 @@ export default function Graph({
               </g>
             ))}
             {edges.map((e) => {
-              const selected =
-                  sel.layer === e.l &&
-                  sel.node === e.j &&
-                  (sel.from === undefined || sel.from === e.i),
-                strength = Math.sqrt(Math.abs(e.v) / max),
-                col = e.v < 0 ? "#b99be9" : "#b3df78";
+              const muted = focusLinks && !e.focused;
+              const strength = Math.sqrt(Math.abs(e.v) / max);
+              const col = e.v < 0 ? "#b99be9" : "#b3df78";
+              const opacity = e.focused ? (active(e.l) ? 1 : 0.57)
+                : active(e.l) ? 0.22 + strength * 0.47 : 0.08;
               const path =
                 "M " +
                 x(e.l - 1) +
@@ -338,19 +354,14 @@ export default function Graph({
                   </title>
                   <path
                     d={path}
-                    stroke={col}
+                    stroke={muted ? "#a0a7aa" : col}
                     strokeDasharray={e.v < 0 ? "4 2" : undefined}
-                    strokeWidth={(selected ? 1.4 : 0.65) + strength * 2}
-                    opacity={
-                      active(e.l)
-                        ? selected
-                          ? 0.94
-                          : 0.22 + strength * 0.47
-                        : 0.08
-                    }
+                    strokeWidth={muted ? 0.7 : (e.focused ? 1.15 : 0.65) + strength * 2}
+                    opacity={muted ? 0.075 : opacity}
                   />
                   <path d={path} stroke="transparent" strokeWidth={8} />
                   {playing &&
+                    !muted &&
                     Math.abs(e.v) > 1e-10 &&
                     e.l === (back ? step : step + 1) && (
                       <circle
@@ -364,7 +375,7 @@ export default function Graph({
                         }}
                       />
                     )}
-                  {selected && sel.from === e.i && (
+                  {e.focused && sel.from !== undefined && (
                     <text
                       x={(x(e.l) + x(e.l - 1)) / 2}
                       y={(y(e.l, e.j) + y(e.l - 1, e.i)) / 2 - 5}
