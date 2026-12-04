@@ -89,16 +89,20 @@ export default function Graph({
     (mode === "Weights" ? 1 : reverse ? reverse.delta[k][j] : t.a[k][i]);
   const edges = positions
     .slice(1)
-    .flatMap((group, k) =>
-      group.flatMap((j) =>
+    .flatMap((group, k) => {
+      const left = byLayer.get(k);
+      const right = byLayer.get(k + 1);
+      // A selected edge focuses its own gap. A selected neuron traces both sides.
+      const source = right?.from ?? (left?.from === undefined || right ? left?.node : undefined);
+      const target = right?.node;
+      const tracing = source !== undefined || target !== undefined;
+      return group.flatMap((j) =>
         positions[k].map((i) => {
-          const destination = byLayer.get(k + 1);
-          const source = destination?.from ?? byLayer.get(k)?.node;
-          const focused = destination?.node === j && (source === undefined || source === i);
-          return { l: k + 1, i, j, v: edgeValue(k, i, j), focused };
+          const focused = tracing && (source === undefined || source === i) && (target === undefined || target === j);
+          return { l: k + 1, i, j, v: edgeValue(k, i, j), focused, muted: tracing && !focused };
         }),
-      ),
-    );
+      );
+    });
   const max = edges.reduce((m, e) => Math.max(m, Math.abs(e.v)), 0.00001);
   // Paint focused paths last within their own gap so crossing lines stay legible.
   if (selections.length) edges.sort((a, b) => a.l - b.l || Number(a.focused) - Number(b.focused));
@@ -314,7 +318,7 @@ export default function Graph({
               </g>
             ))}
             {edges.map((e) => {
-              const muted = byLayer.has(e.l) && !e.focused;
+              const { muted } = e;
               const strength = Math.sqrt(Math.abs(e.v) / max);
               const col = e.v < 0 ? "#b99be9" : "#b3df78";
               const strengthOpacity = e.focused
