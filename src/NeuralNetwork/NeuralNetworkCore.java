@@ -9,8 +9,10 @@ import NeuralNetwork.ActivationFunctions.output.OutputActivationFunction;
 import NeuralNetwork.config.HiddenLayerConfig;
 import NeuralNetwork.config.OutputLayerConfig;
 import NeuralNetwork.layers.hidden.HiddenLayer;
+import NeuralNetwork.layers.hidden.HiddenLayerCalculation;
 import NeuralNetwork.layers.InputLayer;
 import NeuralNetwork.layers.output.OutputLayer;
+import NeuralNetwork.layers.output.OutputLayerCalculation;
 import NeuralNetwork.lossfunction.LossFunction;
 
 import java.io.Serializable;
@@ -256,6 +258,201 @@ public class NeuralNetworkCore implements Serializable {
             System.out.println("Epoch " + (epoch + 1) + ", Loss: " + (totalLoss / inputs.length));
         }
         return loss;
+    }
+
+    /**
+     * Mini-batch training. Workers read the same model parameters and use
+     * independent calculation objects for each batch slot. Parameters are
+     * updated only after all computations finish successfully.
+     *
+     * With one worker, computation runs on the calling thread. With more
+     * workers, shared activation and loss implementations must be thread-safe.
+     * Do not modify parameters, layer configuration, inputs or targets during
+     * training, or call other network operations concurrently.
+     * The legacy forward state is not populated; run forward() before using
+     * the original stateful backward() or layer activation getters.
+     */
+    public double[] train(double[][] inputs, double[][] targets, int epochs,
+                          LearningRateInterface learningRateInterface, double initialLearningRate,
+                          int batchSize, int workers) {
+        require(inputs != null && targets != null && inputs.length > 0
+                && inputs.length == targets.length, Code.SHAPE,
+                "Training requires nonempty inputs and one target per sample");
+        require(epochs > 0 && learningRateInterface != null, Code.CONFIGURATION,
+                "Training requires positive epochs and a learning-rate schedule");
+        require(batchSize > 0 && workers > 0, Code.CONFIGURATION,
+                "Batch size and worker count must be positive");
+        learningRate(initialLearningRate);
+        forwardReady = false;
+        int capacity = Math.min(batchSize, inputs.length);
+        int hiddenCount = hiddenLayers.size();
+        HiddenLayerCalculation[][] hiddenCalc = new HiddenLayerCalculation[capacity][hiddenCount];
+        OutputLayerCalculation[] outputCalc = new OutputLayerCalculation[capacity];
+        for (int s = 0; s < capacity; s++) {
+            for (int l = 0; l < hiddenCount; l++) {
+                hiddenCalc[s][l] = new HiddenLayerCalculation(hiddenLayers.get(l));
+            }
+            outputCalc[s] = new OutputLayerCalculation(outputLayer);
+        }
+        double[] sampleLosses = new double[capacity];
+        double[] loss = new double[epochs];
+        if (learningRateInterface instanceof NeuralNetwork.LearningRate.PolynomialDecay) {
+            ((NeuralNetwork.LearningRate.PolynomialDecay) learningRateInterface).maxEpoch = epochs;
+        }
+        for (int epoch = 0; epoch < epochs; epoch++) {
+            double totalLoss = 0;
+            double lr;
+            try {
+                lr = learningRateInterface.getLearningRate(epoch, initialLearningRate);
+                learningRate(lr);
+            } catch (RuntimeException e) {
+                throw context(Code.TRAINING, "Epoch " + (epoch + 1) + ": learning rate schedule "
+                        + learningRateInterface.getClass().getSimpleName(), e);
+            }
+            for (int offset = 0; offset < inputs.length; ) {
+                int count = Math.min(capacity, inputs.length - offset);
+                String batch = "Epoch " + (epoch + 1) + "/" + epochs
+                        + ", batch samples " + (offset + 1) + "-" + (offset + count);
+                try {
+                    runBatch(inputs, targets, offset, count, workers, hiddenCalc, outputCalc, sampleLosses);
+                    // Check loss and cancellation before writing any parameters.
+                    for (int s = 0; s < count; s++) {
+                        totalLoss += sampleLosses[s];
+                        finite(totalLoss, "Accumulated loss");
+                    }
+                    if (Thread.currentThread().isInterrupted()) throw error(Code.INTERRUPTED, "Training interrupted");
+                    // Reuse small reference arrays for each layer; no gradient matrix.
+                    double[][] layerInputs = new double[count][];
+                    double[][] layerDeltas = new double[count][];
+                    try {
+                        for (int s = 0; s < count; s++) {
+                            layerInputs[s] = outputCalc[s].getInput();
+                            layerDeltas[s] = outputCalc[s].getDelta();
+                        }
+                        outputLayer.updateLayer(layerInputs, layerDeltas, lr);
+                        for (int l = hiddenCount - 1; l >= 0; l--) {
+                            for (int s = 0; s < count; s++) {
+                                layerInputs[s] = hiddenCalc[s][l].getInput();
+                                layerDeltas[s] = hiddenCalc[s][l].getDelta();
+                            }
+                            hiddenLayers.get(l).updateLayer(layerInputs, layerDeltas, lr);
+                        }
+                    } catch (RuntimeException e) {
+                        throw context(Code.NETWORK, "Batch parameter update failed; parameters may be partially updated", e);
+                    }
+                    inputLayer.setNeuronsValue(inputs[offset + count - 1]);
+                } catch (RuntimeException e) {
+                    throw context(Code.TRAINING, batch + " failed", e);
+                }
+                offset += count;
+            }
+            loss[epoch] = totalLoss / inputs.length;
+            System.out.println("Epoch " + (epoch + 1) + ", Loss: " + loss[epoch]);
+        }
+        return loss;
+    }
+
+    // Compute a single sample without writing any model parameters or legacy layer state.
+    private double computeSample(double[] input, double[] expected,
+                                 HiddenLayerCalculation[] hiddenCalc, OutputLayerCalculation outputCalc) {
+        if (Thread.currentThread().isInterrupted()) throw error(Code.INTERRUPTED, "Training interrupted");
+        shape(input, inputLayer.getNeurons(), "Input layer");
+        vector(input, "Input layer");
+        double[] current = input;
+        for (HiddenLayerCalculation calculation : hiddenCalc) {
+            current = calculation.forward(current);
+        }
+        double[] output = outputCalc.forward(current);
+        double sampleLoss;
+        try {
+            shape(expected, output.length, "Target");
+            vector(expected, "Target");
+            sampleLoss = lossFunction.loss(expected, output);
+            finite(sampleLoss, "Loss");
+        } catch (RuntimeException e) {
+            throw context(Code.LOSS, lossFunction.getClass().getSimpleName() + " loss calculation failed", e);
+        }
+        outputCalc.calculateDelta(expected, lossFunction);
+        double[] nextDelta = outputCalc.getDelta();
+        double[][] nextWeights = outputLayer.getWeights();
+        for (int l = hiddenCalc.length - 1; l >= 0; l--) {
+            hiddenCalc[l].calculateDelta(nextWeights, nextDelta);
+            nextDelta = hiddenCalc[l].getDelta();
+            nextWeights = hiddenLayers.get(l).getWeights();
+        }
+        return sampleLoss;
+    }
+
+    private void computeRange(double[][] inputs, double[][] targets, int offset,
+                              int start, int end, HiddenLayerCalculation[][] hiddenCalc,
+                              OutputLayerCalculation[] outputCalc, double[] sampleLosses) {
+        for (int s = start; s < end; s++) {
+            int sample = offset + s;
+            try {
+                sampleLosses[s] = computeSample(inputs[sample], targets[sample], hiddenCalc[s], outputCalc[s]);
+            } catch (RuntimeException e) {
+                throw context(Code.TRAINING, "Sample " + (sample + 1) + "/" + inputs.length + " failed", e);
+            }
+        }
+    }
+
+    private void runBatch(double[][] inputs, double[][] targets, int offset, int count, int workers,
+                          HiddenLayerCalculation[][] hiddenCalc, OutputLayerCalculation[] outputCalc,
+                          double[] sampleLosses) {
+        if (Thread.currentThread().isInterrupted()) throw error(Code.INTERRUPTED, "Training interrupted");
+        int threadCount = Math.min(workers, count);
+        if (threadCount == 1) {
+            computeRange(inputs, targets, offset, 0, count, hiddenCalc, outputCalc, sampleLosses);
+            return;
+        }
+        Thread[] threads = new Thread[threadCount];
+        Throwable[] failures = new Throwable[threadCount];
+        int started = 0;
+        Throwable startFailure = null;
+        try {
+            for (int t = 0; t < threadCount; t++) {
+                final int worker = t;
+                final int start = (int) ((long) t * count / threadCount);
+                final int end = (int) ((long) (t + 1) * count / threadCount);
+                threads[t] = new Thread(() -> {
+                    try {
+                        computeRange(inputs, targets, offset, start, end, hiddenCalc, outputCalc, sampleLosses);
+                    } catch (Throwable e) {
+                        // A worker failure must never silently allow a parameter update.
+                        failures[worker] = e;
+                    }
+                }, "NeuralCore-worker-" + t);
+                threads[t].start();
+                started++;
+            }
+        } catch (RuntimeException | Error e) {
+            startFailure = e;
+            for (int t = 0; t < started; t++) threads[t].interrupt();
+        }
+        // Even if interrupted, wait until every started worker really exits.
+        // join() also makes their result and failure writes visible to this thread.
+        InterruptedException interruption = null;
+        for (int t = 0; t < started; t++) {
+            boolean joined = false;
+            while (!joined) {
+                try {
+                    threads[t].join();
+                    joined = true;
+                } catch (InterruptedException e) {
+                    interruption = e;
+                    for (int j = 0; j < started; j++) threads[j].interrupt();
+                }
+            }
+        }
+        if (interruption != null) {
+            Thread.currentThread().interrupt();
+            throw context(Code.INTERRUPTED, "Training interrupted while waiting for workers", interruption);
+        }
+        if (startFailure != null) throw context(Code.TRAINING, "Could not start batch workers", startFailure);
+        for (int t = 0; t < threadCount; t++) {
+            if (failures[t] != null) throw context(Code.TRAINING, "Worker " + (t + 1) + " failed", failures[t]);
+        }
+        if (Thread.currentThread().isInterrupted()) throw error(Code.INTERRUPTED, "Training interrupted");
     }
 
     /** Explicit debug snapshot, using the original data/ directory layout. */

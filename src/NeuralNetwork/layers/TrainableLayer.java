@@ -178,6 +178,56 @@ public abstract class TrainableLayer implements Serializable {
     }
 
 
+    /**
+     * Apply the mean gradient of a batch using retained layer inputs and deltas.
+     * No full gradient matrix is allocated. Inputs and deltas must stay unchanged
+     * during this call. As with the legacy update, a numerical failure during
+     * parameter writes can leave a partial update.
+     */
+    public void updateLayer(double[][] inputs, double[][] deltas, double learningRate) {
+        require(inputs != null && deltas != null && inputs.length > 0
+                && inputs.length == deltas.length, Code.SHAPE,
+                "Batch update requires one delta per input");
+        learningRate(learningRate);
+        int count = inputs.length;
+        for (int s = 0; s < count; s++) {
+            shape(inputs[s], prevLayerNumberOfNeurons, "Batch layer input " + s);
+            vector(inputs[s], "Batch layer input " + s);
+            shape(deltas[s], neurons, "Batch layer delta " + s);
+            vector(deltas[s], "Batch layer delta " + s);
+        }
+        try {
+            for (int j = 0; j < prevLayerNumberOfNeurons; j++) {
+                for (int i = 0; i < neurons; i++) {
+                    double step;
+                    if (count == 1) {
+                        // Keep the original single-sample arithmetic order.
+                        step = learningRate * deltas[0][i] * inputs[0][j];
+                    } else {
+                        double gradient = 0;
+                        for (int s = 0; s < count; s++) {
+                            gradient += inputs[s][j] * deltas[s][i];
+                        }
+                        step = learningRate * (gradient / count);
+                    }
+                    double updated = weights[j][i] - step;
+                    if (!Double.isFinite(updated)) finite(updated, "Weight [" + j + "][" + i + "]");
+                    weights[j][i] = updated;
+                }
+            }
+            for (int i = 0; i < neurons; i++) {
+                double gradient = 0;
+                for (int s = 0; s < count; s++) gradient += deltas[s][i];
+                double updated = bias[i] - learningRate * (gradient / count);
+                if (!Double.isFinite(updated)) finite(updated, "Bias [" + i + "]");
+                bias[i] = updated;
+            }
+        } catch (RuntimeException e) {
+            throw context(Code.LAYER, "Batch parameter update failed; parameters may be partially updated: "
+                    + weightsFileLocation, e);
+        }
+    }
+
     // Forward pass: takes input, returns output activations
     public abstract double[] forward(double[] input);
 
