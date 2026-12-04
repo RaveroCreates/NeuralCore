@@ -6,10 +6,13 @@ import NeuralNetwork.LearningRate.Constant;
 import NeuralNetwork.exceptions.NeuralCoreException;
 import NeuralNetwork.exceptions.NeuralCoreException.Code;
 import NeuralNetwork.layers.TrainableLayer;
+import NeuralNetwork.layers.output.OutputLayer;
 import NeuralNetwork.lossfunction.*;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class BatchTrainingTest {
     static int checks;
@@ -158,6 +161,62 @@ public class BatchTrainingTest {
             &&failure[0] instanceof NeuralCoreException&&((NeuralCoreException)failure[0]).getRootCode()==Code.INTERRUPTED);
         check("Interrupted batch leaves parameters unchanged",same(stopped,baseline,0));
         check("No surviving batch worker threads",Thread.getAllStackTraces().keySet().stream().noneMatch(t->t.isAlive()&&t.getName().startsWith("NeuralCore-worker-")));
+        // Record Thread identity, not name: recreating named threads cannot pass.
+        Set<Thread> observed = ConcurrentHashMap.newKeySet();
+        AtomicInteger calls = new AtomicInteger();
+        HiddenActivationFunction recording = new HiddenActivationFunction() {
+            public double activate(double z) {
+                observed.add(Thread.currentThread());
+                calls.incrementAndGet();
+                return z;
+            }
+            public double derivative(double z,double a){return 1;}
+        };
+        NeuralNetworkCore reused = network(recording, new int[]{1});
+        NeuralNetworkCore reuseReference = network(new NeuralNetwork.ActivationFunctions.hidden.Null(), new int[]{1});
+        boolean[] barrier = {true};
+        int[] updates = {0};
+        // Make gradient descent deliberately slow enough to detect premature work.
+        reused.outputLayer = new OutputLayer(1, 2, 2, LayerConfigurationTest.fixed(.07,.01), new SoftMax()) {
+            @Override
+            public void updateLayer(double[][] inputs, double[][] deltas, double rate) {
+                int expected = (updates[0] / 2) * X.length + (updates[0] % 2 == 0 ? 3 : 5);
+                barrier[0] &= calls.get() == expected && observed.stream().allMatch(Thread::isAlive);
+                super.updateLayer(inputs, deltas, rate);
+                try {Thread.sleep(5);}
+                catch(InterruptedException e){Thread.currentThread().interrupt();throw new RuntimeException(e);}
+                barrier[0] &= calls.get() == expected;
+                updates[0]++;
+            }
+        };
+        double[] reusedLoss = reused.train(X,Y,6,new Constant(),.2,3,3);
+        double[] expectedLoss = reference(reuseReference,6,3,.2);
+        check("Exactly three thread identities across twelve batches", observed.size()==3);
+        check("Workers remain alive but do not compute during gradient descent", barrier[0]&&updates[0]==12);
+        check("Every sample computed exactly once per epoch",calls.get()==6*X.length);
+        check("Reused workers read updated parameters, including short batches",
+                same(reused,reuseReference,1e-15)&&close(reusedLoss,expectedLoss));
+        check("All reusable workers terminate after normal training",
+                observed.stream().noneMatch(Thread::isAlive));
+        NeuralNetworkCore laterFailure=network(),firstBatchOnly=network();
+        double[][] malformed={X[0],X[1],new double[]{.1},X[3]};
+        double[][] labels={Y[0],Y[1],Y[2],Y[3]};
+        firstBatchOnly.train(new double[][]{X[0],X[1]},new double[][]{Y[0],Y[1]},1,new Constant(),.2,2,1);
+        failure(laterFailure,malformed,labels,2,2,Code.SHAPE);
+        check("A failed later batch preserves exactly the previous successful update",
+                same(laterFailure,firstBatchOnly,0));
+        NeuralNetworkCore scheduleFailure=network();
+        try {
+            scheduleFailure.train(X,Y,2,(epoch,rate)->{
+                if(epoch==1)throw new IllegalStateException("schedule failure");
+                return rate;
+            },.2,2,2);
+            throw new AssertionError("Expected schedule failure");
+        } catch(NeuralCoreException e) {
+            check("Schedule failure propagates while workers are idle",e.getCause() instanceof IllegalStateException);
+        }
+        check("No workers remain after training failures",
+                Thread.getAllStackTraces().keySet().stream().noneMatch(t->t.isAlive()&&t.getName().startsWith("NeuralCore-worker-")));
         System.out.println("ALL "+checks+" BATCH TRAINING CHECKS PASSED");
     }
 }
