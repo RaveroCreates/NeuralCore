@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111416">
+  <meta name="description" content="Explore how a neural network learns. Trace real handwritten digits, replay training and inspect weights in your browser.">
+  <title>Neural Studio</title><link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="exhibit.css"><link rel="stylesheet" href="circuit.css">
+</head>
+<body>
+  <header class="site-head">
+    <a class="wordmark" href="#home"><img src="icon.svg" alt="">Neural Studio</a>
+    <div class="toplinks"><a href="#home">Overview</a><a href="#trace">Digit atlas</a><a href="#network">Workspace</a></div>
+    <button id="new">New run</button>
+  </header>
+  <div class="shell"><main>
+    <div id="loading" role="status">Opening Neural Studio…</div>
+    <div id="app" hidden>
+      <nav id="nav" aria-label="Workspace tools"></nav>
+      <div class="heading"><div><div id="eyebrow" class="eyebrow"></div><h1 id="title"></h1><p id="subtitle"></p></div><div id="runTools"><label class="small" for="run">Active run</label><select id="run"></select></div></div>
+      <div id="view"></div>
+    </div>
+  </main></div>
+  <dialog id="dialog"><form method="dialog" class="closeform"><button aria-label="Close dialog" class="flat">✕</button></form><div id="dialogBody"></div></dialog><div id="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body></html>
