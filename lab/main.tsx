@@ -96,9 +96,10 @@ function Guide() {
       <h3>Read the network</h3>
       <p>
         Choose Signal to see the product of a weight and its source activation.
-        Choose Weights to inspect the learned parameters. Click a neuron or
-        connection, then pin it to follow its value as you change the input or
-        epoch.
+        Choose Weights to inspect the learned parameters. Select one neuron
+        per layer to trace their connections in either direction. Click a
+        selected neuron again or click empty graph space to clear the trace.
+        Pin the current selection to follow its value as you change the input or epoch.
       </p>
       <p>
         For a labeled sample, step backward to inspect its loss gradients.
@@ -122,8 +123,7 @@ function App() {
   const [run, R] = useState<Run>(),
     [s, S] = useState<Sample>(),
     [index, I] = useState(0),
-    [sel, P] = useState<Picked>({ layer: 1, node: 1 }),
-    [focusLinks, setFocusLinks] = useState(false),
+    [selections, setSelections] = useState<Picked[]>([]),
     [pinned, Pin] = useState(false),
     [step, G] = useState(0),
     [playing, PlayState] = useState(false),
@@ -138,6 +138,32 @@ function App() {
     picker = useRef<HTMLInputElement>(null),
     active = useRef<Run | undefined>(undefined),
     writeChain = useRef(Promise.resolve());
+  const sel = selections.at(-1);
+  function clearSelection() {
+    setSelections([]);
+    Pin(false);
+  }
+  function choose(selection: Picked) {
+    const existing = selections.find(p => p.layer === selection.layer);
+    if (existing?.node === selection.node &&
+        (selection.from === undefined || existing.from === selection.from)) {
+      clearSelection();
+      return;
+    }
+    if (pinned) {
+      F("Unpin the inspector to select another neuron or connection.");
+      return;
+    }
+    const retained = selections.filter(p => p.layer !== selection.layer).map(p => {
+      // Reconcile an explicitly selected edge when its source neuron changes.
+      if (p.layer === selection.layer + 1 && p.from !== undefined && p.from !== selection.node)
+        return {layer: p.layer, node: p.node};
+      if (p.layer === selection.layer - 1 && selection.from !== undefined && p.node !== selection.from)
+        return {layer: p.layer, node: selection.from};
+      return p;
+    });
+    setSelections([...retained, selection]);
+  }
   function store(r: Run, frame?: Frame) {
     Saved(false);
     const next = writeChain.current.then(() => persist(r, frame));
@@ -161,9 +187,7 @@ function App() {
     S(r.examples[0] ?? { name: "Manual input", x: Array(r.inputSize).fill(0) });
     I(r.frames.length - 1);
     G(r.layers.length);
-    P({ layer: 1, node: 0 });
-    setFocusLinks(false);
-    Pin(false);
+    clearSelection();
     RI(undefined);
     RF(undefined);
     B(false);
@@ -263,9 +287,7 @@ function App() {
       I(result.frames.length - 1);
       if (frame.epoch === 0) {
         S(result.examples[0]);
-        P({ layer: 1, node: 0 });
-        setFocusLinks(false);
-        Pin(false);
+        clearSelection();
         RI(undefined);
         RF(undefined);
         G(result.layers.length);
@@ -456,18 +478,9 @@ function App() {
               r={run}
               f={frame}
               t={t}
-              sel={sel}
-              focusLinks={focusLinks}
-              showAllLinks={() => setFocusLinks(false)}
-              choose={(n) => {
-                if (!pinned) {
-                  P(n);
-                  setFocusLinks(n.layer > 0);
-                } else
-                  F(
-                    "Unpin the inspector to select another neuron or connection.",
-                  );
-              }}
+              selections={selections}
+              showAllLinks={clearSelection}
+              choose={choose}
               step={step}
               setStep={(v) => {
                 PlayState(false);
@@ -492,7 +505,7 @@ function App() {
             />
             <aside>
               <Prediction r={run} t={t} />
-              <Inspector
+              {sel ? <Inspector
                 r={run}
                 f={frame}
                 t={t}
@@ -502,7 +515,10 @@ function App() {
                 pin={() => Pin(!pinned)}
                 refFrame={refFrame}
                 refInput={refInput}
-              />
+              /> : <section className="card">
+                <div className="cardhead">Inspector</div>
+                <div className="cardbody subtle">Select a neuron or connection to inspect it.</div>
+              </section>}
             </aside>
             <Timeline
               r={run}

@@ -44,6 +44,19 @@ async function chart(n) {
 try {
   await page.goto(base);
   await waitText("Iris classifier");
+  const firstHidden = btn("Select L1 · N4");
+  const secondHidden = btn("Select L2 · N1");
+  const selectedNodes = page.locator('.node[aria-pressed="true"]');
+  await firstHidden.click();
+  await secondHidden.click();
+  assert.equal(await selectedNodes.count(), 2);
+  await firstHidden.click();
+  assert.equal(await selectedNodes.count(), 0);
+  await secondHidden.click();
+  await firstHidden.click();
+  assert.equal(await selectedNodes.count(), 2);
+  await page.locator(".plot").click({position: {x: 3, y: 3}});
+  assert.equal(await selectedNodes.count(), 0);
   await btn("Play signal").click();
   await btn("Pause signal").waitFor();
   await btn("Pause signal").click();

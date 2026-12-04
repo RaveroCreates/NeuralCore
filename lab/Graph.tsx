@@ -27,8 +27,7 @@ type Props = {
   r: Run;
   f: Frame;
   t: Trace;
-  sel: Picked;
-  focusLinks: boolean;
+  selections: Picked[];
   showAllLinks: () => void;
   choose: (s: Picked) => void;
   step: number;
@@ -43,8 +42,7 @@ export default function Graph({
   r,
   f,
   t,
-  sel,
-  focusLinks,
+  selections,
   showAllLinks,
   choose,
   step,
@@ -67,15 +65,15 @@ export default function Graph({
     [page, setPage] = useState(0),
     [tableLayer, setTableLayer] = useState(1);
   const sizes = t.a.map((a) => a.length);
+  const byLayer = new Map(selections.map(pick => [pick.layer, pick]));
   const linkCount = sizes.slice(1).reduce((count, n, l) => count + sizes[l] * n, 0);
   const compact = linkCount > 4000 || Math.max(...sizes) > 80;
   const positions = sizes.map((n, l) => {
       const count = compact && n > 9 ? 5 : n;
       const base = Array.from({length: count}, (_, i) => i);
-      if (count < n && sel.layer === l && !base.includes(sel.node))
-        base[base.length - 1] = sel.node;
-      if (count < n && sel.layer === l + 1 && sel.from !== undefined && !base.includes(sel.from))
-        base[base.length - 1] = sel.from;
+      const selectedNode = byLayer.get(l)?.node ?? byLayer.get(l + 1)?.from;
+      if (count < n && selectedNode !== undefined && !base.includes(selectedNode))
+        base[base.length - 1] = selectedNode;
       return base;
     });
   const width = Math.max(580, 144 * sizes.length),
@@ -94,15 +92,16 @@ export default function Graph({
     .flatMap((group, k) =>
       group.flatMap((j) =>
         positions[k].map((i) => {
-          const focused = focusLinks && sel.layer === k + 1 && sel.node === j
-            && (sel.from === undefined || sel.from === i);
+          const destination = byLayer.get(k + 1);
+          const source = destination?.from ?? byLayer.get(k)?.node;
+          const focused = destination?.node === j && (source === undefined || source === i);
           return { l: k + 1, i, j, v: edgeValue(k, i, j), focused };
         }),
       ),
     );
   const max = edges.reduce((m, e) => Math.max(m, Math.abs(e.v)), 0.00001);
   // Paint focused paths last within their own gap so crossing lines stay legible.
-  if (focusLinks) edges.sort((a, b) => a.l - b.l || Number(a.focused) - Number(b.focused));
+  if (selections.length) edges.sort((a, b) => a.l - b.l || Number(a.focused) - Number(b.focused));
   const active = (l: number) => (back ? l >= step : l <= step);
   const distributions = t.a.map((values) => {
     if (values.length <= 9) return null;
@@ -184,7 +183,7 @@ export default function Graph({
             </button>
           ))}
         </div>
-        {focusLinks ? (
+        {selections.length > 0 ? (
           <button className="show-links" onClick={showAllLinks}>Show all links</button>
         ) : (
           <span className="mono subtle">{edges.length} visible links</span>
@@ -284,7 +283,12 @@ export default function Graph({
           </div>
         </div>
       ) : (
-        <div className="plot" style={height > 290 ? {maxHeight: "min(65vh, 620px)", overflow: "auto"} : undefined}>
+        <div className="plot"
+          onClick={event => {
+            if (!(event.target as Element).closest(".node, .edge")) showAllLinks();
+          }}
+          onKeyDown={event => { if (event.key === "Escape") showAllLinks(); }}
+          style={height > 290 ? {maxHeight: "min(65vh, 620px)", overflow: "auto"} : undefined}>
           <svg
             viewBox={"0 0 " + width + " " + height}
             role="group"
@@ -310,7 +314,7 @@ export default function Graph({
               </g>
             ))}
             {edges.map((e) => {
-              const muted = focusLinks && e.l === sel.layer && !e.focused;
+              const muted = byLayer.has(e.l) && !e.focused;
               const strength = Math.sqrt(Math.abs(e.v) / max);
               const col = e.v < 0 ? "#b99be9" : "#b3df78";
               const strengthOpacity = e.focused
@@ -367,7 +371,7 @@ export default function Graph({
                         }}
                       />
                     )}
-                  {e.focused && sel.from !== undefined && (
+                  {e.focused && byLayer.get(e.l)?.from !== undefined && (
                     <text
                       x={(x(e.l) + x(e.l - 1)) / 2}
                       y={(y(e.l, e.j) + y(e.l - 1, e.i)) / 2 - 5}
@@ -381,7 +385,7 @@ export default function Graph({
             })}
             {positions.flatMap((list, l) =>
               list.map((i) => {
-                const selected = l === sel.layer && i === sel.node,
+                const selected = byLayer.get(l)?.node === i,
                   col =
                     l === 0
                       ? "#85b5d8"
@@ -396,9 +400,13 @@ export default function Graph({
                     role="button"
                     tabIndex={0}
                     aria-label={"Select " + id(l, i)}
+                    aria-pressed={selected}
                     onClick={() => choose({ layer: l, node: i })}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") choose({ layer: l, node: i });
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        choose({ layer: l, node: i });
+                      }
                     }}
                     className="node"
                     opacity={active(l) ? 1 : 0.38}
