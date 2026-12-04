@@ -8,7 +8,7 @@ const datasets=new Map(),runs=new Map(),cache=new Map();
 const names={network:'Network inspector',insights:'Learning insights',data:'Datasets',builder:'Model builder',runs:'Run history',predict:'Prediction lab'};
 const descriptions={network:'Trace one sample from input to output at any checkpoint.',insights:'Find the changes that mattered and the examples the network missed.',data:'Explore the examples, splits and transformations behind each experiment.',builder:'Configure a dense classifier and train it in your browser.',runs:'Reopen checkpoints and compare your saved experiments.',predict:'Change the inputs and observe the model’s response.'};
 const navIcons={network:'network',insights:'insights',data:'data',builder:'layers',runs:'runs',predict:'predict'};
-const s={active:'v',dataId:'v',epoch:24,sample:0,sel:{l:1,i:1},pages:[0,0,0,0],focus:false,delta:false,tableOpen:false,pair:0,sort:'index',compare:0,cell:null,raw:null,split:'train',classFilter:-1,dataPage:0,playing:false};
+const s={active:'v',dataId:'v',epoch:24,sample:0,sel:{l:1,i:1},pages:[0,0,0,0],tracePinned:false,direction:'forward',delta:false,tableOpen:false,pair:0,sort:'index',compare:0,cell:null,raw:null,split:'train',classFilter:-1,dataPage:0,playing:false};
 let page='network',clock=null,db,worker=null,job=null,toastTimer,builderDraft=null;
 const toast=msg=>{clearTimeout(toastTimer);$('toast').textContent=msg;$('toast').className='show';toastTimer=setTimeout(()=>$('toast').className='',3500)};
 function storage(){return new Promise((resolve,reject)=>{const req=indexedDB.open('neural-studio-v1',1);req.onupgradeneeded=()=>{for(const n of ['datasets','runs'])req.result.createObjectStore(n,{keyPath:n==='runs'?'id':'key'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -41,17 +41,18 @@ function stop(){s.playing=false;clearInterval(clock);clock=null}
 function setEpoch(v){stop();const run=runs.get(s.active);s.epoch=Math.max(0,Math.min(run.frames.length-1,Math.round(Number(v)||0)));render()}
 function play(){if(s.playing){stop();render();return}const n=runs.get(s.active).frames.length-1;if(!n)return;if(s.epoch>=n)s.epoch=0;s.playing=true;render();clock=setInterval(()=>{s.epoch++;if(s.epoch>=n)stop();render()},320)}
 function activate(id,end=false){stop();const run=runs.get(id),ds=datasets.get(run.dsId);
- Object.assign(s,{active:id,epoch:end?run.frames.length-1:Math.min(24,run.frames.length-1),sample:Math.max(0,ds.vy.indexOf(ds.key==='v'?2:ds.image?7:0)),sel:{l:1,i:Math.min(1,run.shape[1]-1)},pages:[0,0,0,0],raw:null,compare:0,cell:null,tableOpen:false});}
+ Object.assign(s,{active:id,customTrace:null,traceTarget:null,tracePinned:false,direction:'forward',epoch:end?run.frames.length-1:Math.min(24,run.frames.length-1),sample:Math.max(0,ds.vy.indexOf(ds.key==='v'?2:ds.image?7:0)),sel:{l:1,i:Math.min(1,run.shape[1]-1)},pages:[0,0,0,0],raw:null,compare:0,cell:null,tableOpen:false});}
 function chooseData(id){Object.assign(s,{dataId:id,split:'train',classFilter:-1,dataPage:0});render()}
 function updateRuns(){const select=$('run');select.innerHTML=[...runs.values()].map(v=>opt(v.id,v.name)).join('');select.value=s.active}
 function reportFor(ds,run,layers){const key=run.id+'@'+s.epoch;if(!cache.has(key)){if(cache.size>100)cache.delete(cache.keys().next().value);cache.set(key,evaluate(ds,layers))}return cache.get(key)}
 function render(){
  if(page==='home'||page==='trace'){
    const ds=datasets.get('d'),run=runs.get('d');
-   return exhibit({ds,run,openDigit:(sample,epoch)=>{activate('d');s.sample=sample;s.epoch=epoch;s.focus=true;s.sel={l:3,i:forward(normalize(ds.valid[sample],ds),unflatten(run.frames[epoch],run.shape)).p.reduce((best,v,i,a)=>v>a[best]?i:best,0)};go('network')}},exhibition,page==='trace');
+   return exhibit({ds,run,openDigit:(sample,epoch)=>{activate('d');s.sample=sample;s.epoch=epoch;s.sel={l:3,i:forward(normalize(ds.valid[sample],ds),unflatten(run.frames[epoch],run.shape)).p.reduce((best,v,i,a)=>v>a[best]?i:best,0)};go('network')}},exhibition,page==='trace');
  }
  const run=runs.get(s.active);if(!run)return;const ds=datasets.get(run.dsId),layers=unflatten(run.frames[s.epoch],run.shape),old=unflatten(run.frames[Math.max(0,s.epoch-1)],run.shape);
- const pred=forward(normalize(ds.valid[s.sample],ds),layers),report=reportFor(ds,run,layers);
+ const row=page==='network'&&s.customTrace?s.customTrace:ds.valid[s.sample];
+ const pred=forward(normalize(row,ds),layers),report=reportFor(ds,run,layers);
  $('view').onclick=$('view').oninput=null;
  $('eyebrow').textContent=page==='network'?(run.reference?'Reference experiment':'Browser experiment')+' / '+ds.labels.length+' classes':page==='insights'?'Experiment analysis':page==='predict'?'Local inference':'Workspace';
  $('title').textContent=page==='network'?run.name:names[page];$('subtitle').textContent=descriptions[page];$('runTools').hidden=!['network','insights','predict'].includes(page);updateRuns();
