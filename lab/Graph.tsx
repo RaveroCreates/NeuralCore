@@ -326,8 +326,11 @@ export default function Graph({
               const muted = focusLinks && !e.focused;
               const strength = Math.sqrt(Math.abs(e.v) / max);
               const col = e.v < 0 ? "#b99be9" : "#b3df78";
-              const opacity = e.focused ? (active(e.l) ? 1 : 0.57)
-                : active(e.l) ? 0.22 + strength * 0.47 : 0.08;
+              const strengthOpacity = e.focused
+                ? 0.44 + strength * 0.20
+                : 0.15 + strength * 0.17;
+              const opacity = muted ? 0.07 : strengthOpacity * (active(e.l) ? 1 : 0.5);
+              const strokeWidth = muted ? 0.7 : (e.focused ? 0.95 : 0.7) + strength * 0.65;
               const path =
                 "M " +
                 x(e.l - 1) +
@@ -356,8 +359,9 @@ export default function Graph({
                     d={path}
                     stroke={muted ? "#a0a7aa" : col}
                     strokeDasharray={e.v < 0 ? "4 2" : undefined}
-                    strokeWidth={muted ? 0.7 : (e.focused ? 1.15 : 0.65) + strength * 2}
-                    opacity={muted ? 0.075 : opacity}
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={strokeWidth}
+                    opacity={opacity}
                   />
                   <path d={path} stroke="transparent" strokeWidth={8} />
                   {playing &&
@@ -367,7 +371,8 @@ export default function Graph({
                       <circle
                         key={step}
                         className="signal-pulse"
-                        r={1.4 + strength}
+                        r={1 + 0.65 * strength}
+                        opacity={0.66}
                         fill={col}
                         style={{
                           offsetPath: 'path("' + path + '")',
