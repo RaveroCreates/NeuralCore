@@ -1,16 +1,16 @@
 # NeuralCore work checkpoint
 
-Latest commit: 3e039dbfac08add4478411095bcf47c5e65eb738
+Latest commit: 80a7e67ed50b0bff0fdb4e387c08d53a8c07effe
 
 ## In-site Kaggle training
 
 The training dialog accepts the Iris example, a local labeled CSV, or a mounted Kaggle dataset. It uses a tab-scoped Kaggle token to launch a private CPU notebook running NeuralCore’s Java engine. Users can check the job, reconnect after refresh, import the recording in chunks, and replay epochs in the lab.
 
-Production deployment dpl_HVnGEfjcNc1PjGktyHoKYbXnnSEP is READY at https://neuralcore-jet.vercel.app. The local preview is available at http://127.0.0.1:4783.
+Production deployment dpl_CyjTXfKYAj7KwekDpEJhDNmouVfJ is READY at https://neuralcore-jet.vercel.app. The local preview is available at http://127.0.0.1:4783.
 
 The production build and five unit tests passed. Both generated notebook input modes ran locally with the shipped Java engine and produced validated epoch recordings. Local and production Chromium checks covered all three data sources, reconnect, job selection, import, and epoch replay with simulated Kaggle jobs. The full existing browser suite passed locally and in production. The deployed API rejected missing and invalid tokens. A live Kaggle public notebook output confirmed the signed download host and byte ranges.
 
-The outstanding account-backed check requires a Kaggle notebook-capable account. In the deployed lab choose **Train a network → Kaggle**, connect an API token, launch Iris for two epochs, and open the recording to verify epochs 0–2. Store credentials only in the running interface.
+Account-backed verification passed on December 5, 2026. The connected local lab submitted private Kaggle notebook neuralcore-49f40d69-038f-40ac-854f-cbe0eff46668, waited for completion, then opened and exported the result. The Java network had widths 4 → 8 → 4 → 3 and trained on 150 Iris examples. Its three recorded checkpoints were replayed on the freshly published Vercel site. The production timeline displayed the initial parameters at epoch 0, loss 0.9881 at epoch 1, and loss 0.8315 at epoch 2. The exported file is NeuralCore Iris smoke test.ncrun in Downloads. No further steps remain for this test.
 
 ## Initial browser lab
 
