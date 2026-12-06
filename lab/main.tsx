@@ -389,6 +389,7 @@ function App() {
               </p>
             </div>
             <div className="headline-actions">
+              {run.execution && <button onClick={() => M("execution")}>Java execution manifest</button>}
               <button
                 onClick={() =>
                   download(run.name + ".ncrun", JSON.stringify(run))
@@ -560,6 +561,15 @@ function App() {
           </div>
           {compute === "browser" ? <Train current={run} start={train} /> :
             <Kaggle session={kaggleSession} connect={setKaggleSession} open={open} />}
+        </Modal>
+      )}
+      {modal === "execution" && run?.execution && (
+        <Modal title="Java execution manifest" close={() => M("")}>
+          <div className="stack">
+            <p>Recorded by the training notebook. Inspect the Kaggle logs and compare the source digest to independently verify this run.</p>
+            <pre className="studio-manifest">{JSON.stringify(run.execution, null, 2)}</pre>
+            <button onClick={() => download("neuralcore-execution.json", JSON.stringify(run.execution, null, 2))}>Download manifest</button>
+          </div>
         </Modal>
       )}
       {modal === "guide" && (
