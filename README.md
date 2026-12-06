@@ -18,6 +18,8 @@ The original version is preserved at [`4e1d397`](https://github.com/RaveroCreate
 
 ## Java engine
 
+![Illustrative dense neural network and gradient flow](docs/images/dense-network.svg)
+
 The core implements forward propagation, backpropagation, loss calculation, weight initialization, learning-rate scheduling and parameter updates without an external machine-learning framework.
 
 ### Original foundation
@@ -115,6 +117,8 @@ java -cp out Example
 This illustrates the training API; accuracy depends on architecture, initialization and training settings.
 
 ## Mini-batch and multithreaded training
+
+![Parallel mini-batch computation and synchronized weight update](docs/images/parallel-training.svg)
 
 Each batch uses a shared snapshot of model parameters. Workers calculate sample-level results using independent calculation state; the engine combines gradients and applies the parameter update before starting the next batch. Worker threads are reused instead of created for every batch.
 
