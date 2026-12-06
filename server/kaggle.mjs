@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 export const chunkSize = 1024 * 1024;
 export const maxResult = 64 * chunkSize;
@@ -31,9 +32,9 @@ function configOf(c) {
   );
   check(
     Array.isArray(c.hidden) &&
-      c.hidden.length <= 6 &&
+      c.hidden.length <= 32 &&
       c.hidden.every((n) => Number.isInteger(n) && n > 0 && n <= 2048),
-    "Use up to six layer widths between 1 and 2048.",
+    "Use up to 32 layer widths between 1 and 2048.",
   );
   check(
     Number.isInteger(c.epochs) &&
@@ -53,6 +54,7 @@ function configOf(c) {
   );
   const { name, hidden, epochs, batch, rate, target, source } = c;
   const config = { name, hidden, epochs, batch, rate, target, source };
+  if (c.studio !== undefined) config.studio = validateStudio(c.studio, hidden);
   if (source === "dataset") {
     check(
       typeof c.dataset === "string" && datasetRef.test(c.dataset),
@@ -81,19 +83,45 @@ function configOf(c) {
   }
   return config;
 }
+function validateStudio(s, hidden) {
+  const oneOf = (v, choices) => choices.includes(v);
+  const num = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+  const int = (v, min, max) => Number.isInteger(v) && num(v,min,max);
+  const layer = (l, output) => l && oneOf(l.activation, output ? ["softmax","sigmoid","linear"] : ["relu","leaky_relu","sigmoid","linear"])
+    && oneOf(l.weight,["he_uniform","he_normal","xavier_uniform","xavier_normal","random_uniform","random_normal"])
+    && oneOf(l.bias,["zero","small","constant"]) && num(l.biasValue,-100,100);
+  check(s && Array.isArray(s.layers) && s.layers.length === hidden.length
+    && s.layers.every((l,i) => layer(l,false) && l.size === hidden[i]) && layer(s.output,true), "Invalid layer configuration.");
+  check(s.output.activation === "softmax" ? s.loss === "cross_entropy" : s.output.activation === "linear" ? s.loss === "mse" : oneOf(s.loss,["mse","binary_cross_entropy"]), "Incompatible output activation and loss.");
+  check(oneOf(s.schedule,["constant","step","exponential","polynomial"]) && int(s.stepSize,1,1000)
+    && num(s.factor,0.000001,1) && num(s.decay,0,1) && num(s.power,0.000001,10)
+    && int(s.workers,1,32) && int(s.checkpoint,1,1000) && typeof s.shuffle === "boolean" && int(s.dataSeed,0,2147483647), "Invalid execution or learning-rate schedule settings.");
+  const clean = l => ({activation:l.activation,weight:l.weight,bias:l.bias,biasValue:l.biasValue});
+  return {layers:s.layers.map(l=>({...clean(l),size:l.size})),output:clean(s.output),loss:s.loss,schedule:s.schedule,stepSize:s.stepSize,factor:s.factor,decay:s.decay,power:s.power,workers:s.workers,checkpoint:s.checkpoint,shuffle:s.shuffle,dataSeed:s.dataSeed};
+}
+async function javaBundle() {
+  const sources = {};
+  async function visit(path) {
+    const entries = await readdir(path,{withFileTypes:true});
+    entries.sort((a,b)=>a.name.localeCompare(b.name,"en"));
+    for(const entry of entries) {
+      const file = path + "/" + entry.name;
+      if(entry.isDirectory()) await visit(file);
+      else if(entry.isFile() && file.endsWith(".java")) sources[file] = await readFile(file,"utf8");
+    }
+  }
+  await visit("src/NeuralNetwork"); await visit("src/Save");
+  const bytes = Buffer.from(JSON.stringify(sources));
+  return {encoded:bytes.toString("base64"),sha:createHash("sha256").update(bytes).digest("hex")};
+}
 export async function notebook(c) {
-  const [kit, program] = await Promise.all([
-    readFile("public/downloads/neuralcore-kit.zip"),
-    readFile("server/train.py", "utf8"),
-  ]);
+  const [bundle, program] = await Promise.all([javaBundle(), readFile("server/train.py", "utf8")]);
   const encoded = Buffer.from(JSON.stringify(c)).toString("base64");
   const source =
     "import base64, json\nCONFIG = json.loads(base64.b64decode('" +
     encoded +
-    "'))\nKIT = '" +
-    kit.toString("base64") +
-    "'\n" +
-    program;
+    "'))\nSOURCE = '" + bundle.encoded + "'\nSOURCE_SHA = '" + bundle.sha +
+    "'\nGIT_COMMIT = " + JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || "") + "\n" + program;
   return JSON.stringify({
     nbformat: 4,
     nbformat_minor: 5,
