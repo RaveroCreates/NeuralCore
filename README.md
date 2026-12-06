@@ -21,6 +21,10 @@ NeuralCore implements the fundamentals of dense neural networks directly in Java
 
 ## Explore the Network Lab
 
+![Actual NeuralCore Network Lab showing the bundled Iris model](docs/images/network-lab.png)
+
+*Captured from the built website using its bundled Iris example.*
+
 Open **[neuralcore.ravero.in](https://neuralcore.ravero.in/)**. The bundled Iris example lets you explore a recorded classifier immediately, without connecting Kaggle.
 
 | Workspace | What you can do |
@@ -36,6 +40,10 @@ Open **[neuralcore.ravero.in](https://neuralcore.ravero.in/)**. The bundled Iris
 Browser training uses a separate TypeScript implementation in a Web Worker. Kaggle training runs the Java engine; the two execution paths should not be confused. Recordings can be saved locally in IndexedDB.
 
 ## Kaggle Training Studio
+
+![Actual configurable Kaggle Training Studio form](docs/images/training-studio.png)
+
+*Captured from the actual built interface using a simulated account connection; no credentials or live training are included.*
 
 ![Kaggle notebook execution architecture](docs/images/kaggle-execution.svg)
 
