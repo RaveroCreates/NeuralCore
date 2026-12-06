@@ -45,6 +45,8 @@ Browser training uses a separate TypeScript implementation in a Web Worker. Kagg
 
 *Captured from the actual built interface using a simulated account connection; no credentials or live training are included.*
 
+![Training mathematics, learning-rate schedules, execution and recording controls](docs/images/training-controls.png)
+
 ![Kaggle notebook execution architecture](docs/images/kaggle-execution.svg)
 
 1. Open the [Network Lab](https://neuralcore.ravero.in/) and choose **Train a network → Kaggle**.
