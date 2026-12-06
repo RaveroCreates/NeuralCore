@@ -1,6 +1,8 @@
 # NeuralCore
 
-**A modular neural network framework built from scratch in Java — with an interactive Network Lab and remote Java training.**
+**Website & Kaggle branch — interactive Network Lab and remote Java training.**
+
+This branch contains the website integration built on the Java engine. For the standalone AI-assisted Java engine, see [`master`](https://github.com/RaveroCreates/NeuralCore/tree/master). For the original historical Java implementation before the later AI-assisted changes, see [`original-java`](https://github.com/RaveroCreates/NeuralCore/tree/original-java).
 
 [![Live Network Lab](https://img.shields.io/badge/Network%20Lab-Live-9bd67a?style=flat-square)](https://neuralcore.ravero.in/) [![Java](https://img.shields.io/badge/Java-17%2B-orange?style=flat-square)](https://www.oracle.com/java/) [![GitHub Actions](https://img.shields.io/github/actions/workflow/status/RaveroCreates/NeuralCore/kaggle-studio.yml?branch=master&style=flat-square&label=Kaggle%20checks)](https://github.com/RaveroCreates/NeuralCore/actions/workflows/kaggle-studio.yml)
 
