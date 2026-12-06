@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/kaggle.mjs": {
-      "includeFiles": "{server/train.py,public/downloads/neuralcore-kit.zip}"
+      "includeFiles": "{server/train.py,src/NeuralNetwork/**/*.java,src/Save/**/*.java}"
     }
   }
 }

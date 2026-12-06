@@ -40,6 +40,7 @@ export type Run = {
   frames: Frame[];
   image?: Pixels;
   lossReduction?: "sum" | "mean";
+  execution?: { engine: string; sourceSha256: string; gitCommit: string | null; javaVersion: string; command: string[]; configuration: object; effectiveWorkers: number; elapsedSeconds: number };
 };
 export type Trace = ReturnType<typeof forward>;
 export function forward(layers: Layer[], params: Params[], input: number[]) {

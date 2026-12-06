@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, ExternalLink, LoaderCircle } from "lucide-react";
 import { classification, rows } from "./io";
 import { validate, type Run } from "./core";
+import KaggleStudio, { initialStudio, type Studio } from "./KaggleStudio";
 
 type Job = { owner: string; slug: string; name: string };
 export type KaggleSession = { username: string; token: string };
@@ -71,7 +72,7 @@ export default function Kaggle({
   const [columns, setColumns] = useState<string[]>([]);
   const [target, setTarget] = useState("");
   const [name, setName] = useState("Kaggle classifier");
-  const [widths, setWidths] = useState("8, 4");
+  const [studio, setStudio] = useState<Studio>(initialStudio);
   const [epochs, setEpochs] = useState(20);
   const [batch, setBatch] = useState(8);
   const [rate, setRate] = useState(0.03);
@@ -80,6 +81,7 @@ export default function Kaggle({
   const [state, setState] = useState("checking");
   const [reason, setReason] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [proof, setProof] = useState<Run["execution"]>();
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -135,16 +137,12 @@ export default function Kaggle({
     setReason("");
     setState("checking");
     setSlug(value);
+    setProof(undefined);
   }
   async function start() {
-    const hidden = widths.trim()
-      ? widths.split(",").map((v) => Number(v.trim()))
-      : [];
-    if (
-      hidden.length > 6 ||
-      hidden.some((n) => !Number.isInteger(n) || n < 1 || n > 2048)
-    )
-      throw Error("Use up to six widths between 1 and 2048.");
+    const hidden = studio.layers.map(l => l.size);
+    if (hidden.length > 32 || hidden.some(n => !Number.isInteger(n) || n < 1 || n > 2048))
+      throw Error("Use up to 32 hidden layers, each with 1–2048 neurons.");
     let data = csv,
       column = target;
     if (source === "example") {
@@ -169,6 +167,7 @@ export default function Kaggle({
     const config = {
       name: entry.name,
       hidden,
+      studio,
       epochs,
       batch,
       rate,
@@ -212,7 +211,7 @@ export default function Kaggle({
       if (!mounted.current) return;
     } while (offset < total);
     const run = validate(JSON.parse(await new Blob(pieces).text()));
-    if (mounted.current) open(run);
+    if (mounted.current) { setProof(run.execution); open(run); }
   }
   const errorMessage = error && (
     <p role="alert" className="error">
@@ -319,6 +318,8 @@ export default function Kaggle({
             </div>
           </div>
           {reason && <p>{reason}</p>}
+          {proof && <details className="studio-layer"><summary>Java execution manifest</summary><pre className="studio-manifest">{JSON.stringify(proof,null,2)}</pre></details>}
+          <a href={"https://www.kaggle.com/code/"+encodeURIComponent(job.owner)+"/"+encodeURIComponent(job.slug)} target="_blank" rel="noreferrer">Inspect Kaggle notebook and execution logs <ExternalLink size={12}/></a>
           <div className="inline">
             {state === "complete" && (
               <button
@@ -453,51 +454,7 @@ export default function Kaggle({
               </label>
             </>
           )}
-          <label>
-            Hidden layer widths
-            <input value={widths} onChange={(e) => setWidths(e.target.value)} />
-          </label>
-          <div className="fields">
-            <label>
-              Epochs
-              <input
-                required
-                type="number"
-                min={1}
-                max={1000}
-                value={epochs}
-                onChange={(e) => setEpochs(+e.target.value)}
-              />
-            </label>
-            <label>
-              Batch size
-              <input
-                required
-                type="number"
-                min={1}
-                max={4096}
-                value={batch}
-                onChange={(e) => setBatch(+e.target.value)}
-              />
-            </label>
-            <label>
-              Learning rate
-              <input
-                required
-                type="number"
-                min={0.00000001}
-                max={1}
-                step="any"
-                value={rate}
-                onChange={(e) => setRate(+e.target.value)}
-              />
-            </label>
-          </div>
-          <p className="subtle">
-            This creates a private CPU notebook on your Kaggle account using the
-            selected data. The classifier uses ReLU hidden layers and softmax
-            output, and records every epoch.
-          </p>
+          <KaggleStudio value={studio} change={setStudio} epochs={epochs} batch={batch} rate={rate} setEpochs={setEpochs} setBatch={setBatch} setRate={setRate} />
           <button
             className="primary"
             disabled={!!busy || (source === "csv" && !csv)}

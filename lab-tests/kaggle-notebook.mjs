@@ -28,6 +28,7 @@ try {
       epochs: 3,
       batch: 2,
       rate: 0.03,
+      studio: {layers:[{size:4,activation:"sigmoid",weight:"he_normal",bias:"small",biasValue:0.01}],output:{activation:"softmax",weight:"xavier_uniform",bias:"zero",biasValue:0},loss:"cross_entropy",schedule:"step",stepSize:2,factor:0.5,decay:0.01,power:2,workers:2,checkpoint:2,shuffle:true,dataSeed:42},
       source,
       ...(source === "csv" ? { csv } : { path: "rows.csv" }),
     };
@@ -48,12 +49,15 @@ try {
     );
     assert.deepEqual(
       run.frames.map((f) => f.epoch),
-      [0, 1, 2, 3],
+      [0, 2, 3],
     );
     assert.deepEqual(run.features, ["a", "b"]);
     assert.deepEqual(run.labels, ["left", "right"]);
     assert.equal(run.examples.length, 4);
     assert.equal(run.name, "Round trip");
+    assert.equal(run.layers[0].activation, "sigmoid");
+    assert.equal(run.execution.effectiveWorkers, 2);
+    assert.match(run.execution.sourceSha256, /^[0-9a-f]{64}$/);
     console.log("Java recording verified for", source);
   }
 } finally {

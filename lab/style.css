@@ -1052,3 +1052,28 @@ input[hidden] {
     display: none;
   }
 }
+
+/* Kaggle Training Studio */
+dialog:has(.training-studio){width:min(760px,94vw)}
+.training-studio{gap:18px}
+.studio-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:17px;border:1px solid #414c43;border-radius:10px;background:#222b26}
+.studio-intro h3{font-size:1.35rem;margin:5px 0 7px;letter-spacing:-.035em}
+.studio-kicker{font-size:.68rem;letter-spacing:.1em;font-weight:700}
+.studio-engine{display:inline-flex;gap:5px;align-items:center;color:var(--accent);font-size:.8rem;white-space:nowrap}
+.studio-section{border-top:1px solid #414946;padding-top:15px;gap:12px}
+.studio-section h4{font-size:.9rem;margin:0;letter-spacing:.015em}
+.studio-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.studio-heading button{padding:6px 9px}
+.studio-layer{border:1px solid #424a47;border-radius:9px;padding:12px;background:#171c1d;gap:10px}
+.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.studio-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.studio-grid label{min-width:0}
+.studio-grid input,.studio-grid select{min-width:0;width:100%;box-sizing:border-box}
+.studio-add{border-style:dashed!important;justify-content:center}
+.training-studio .studio-check{display:flex;align-items:center;gap:8px}
+.studio-check input{width:auto}
+.studio-proof{display:flex;align-items:flex-start;gap:11px;border:1px solid #40513f;border-radius:9px;padding:13px;color:var(--accent);background:#232b23}
+.studio-proof svg{flex-shrink:0}
+.studio-proof p{font-size:.78rem;margin-top:5px}
+.studio-manifest{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem}
+@media(max-width:480px){.studio-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-intro{padding:12px}.studio-layer{padding:10px}}
