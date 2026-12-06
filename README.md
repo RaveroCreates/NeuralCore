@@ -1,4 +1,10 @@
-# NeuralCore
+# NeuralCore · Original Java
+
+> Historical implementation by Raghav, before the subsequent AI-assisted fixes and enhancements. The Java source remains exactly as it was at [`4e1d397`](https://github.com/RaveroCreates/NeuralCore/commit/4e1d397e89d272e901e196dc40ab221f2e787a54). Only this branch's documentation and its illustration were added later.
+
+[Enhanced Java engine](https://github.com/RaveroCreates/NeuralCore/tree/master) · [Website & Kaggle branch](https://github.com/RaveroCreates/NeuralCore/tree/website-kaggle) · [Live lab](https://neuralcore.ravero.in/)
+
+![Illustration of the original dense-network architecture and backpropagation](docs/images/dense-network.svg)
 
 > A modular neural network framework built entirely from scratch in Java.
 
