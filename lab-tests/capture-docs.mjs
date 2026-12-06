@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 await mkdir("docs/images", { recursive: true });
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 1080 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1200 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
 try {
   const base = "http://127.0.0.1:4783";
   const errors = [];
@@ -29,11 +29,15 @@ try {
   const bounds = await dialog.boundingBox();
   await page.setViewportSize({ width: 1440, height: Math.min(3000, Math.max(1080, Math.ceil(bounds.height) + 40)) });
   await dialog.screenshot({path: "docs/images/training-studio.png", animations:"disabled"});
+  await page.getByRole("button", {name:"Start on Kaggle",exact:true}).scrollIntoViewIfNeeded();
+  await dialog.screenshot({path: "docs/images/training-controls.png", animations:"disabled"});
   if (errors.length) throw new Error(errors.join("\n"));
   const readme = await readFile("README.md", "utf8");
   if (!readme.includes("docs/images/network-lab.png")) {
     await writeFile("README.md", readme.replace("## Explore the Network Lab\n", "## Explore the Network Lab\n\n![Actual NeuralCore Network Lab showing the bundled Iris model](docs/images/network-lab.png)\n\n*Captured from the built website using its bundled Iris example.*\n").replace("## Kaggle Training Studio\n", "## Kaggle Training Studio\n\n![Actual configurable Kaggle Training Studio form](docs/images/training-studio.png)\n\n*Captured from the actual built interface using a simulated account connection; no credentials or live training are included.*\n"));
   }
+  const current = await readFile("README.md", "utf8");
+  if (!current.includes("docs/images/training-controls.png")) await writeFile("README.md", current.replace("![Kaggle notebook execution architecture]", "![Training mathematics, learning-rate schedules, execution and recording controls](docs/images/training-controls.png)\n\n![Kaggle notebook execution architecture]"));
 } finally {
   await browser.close();
 }

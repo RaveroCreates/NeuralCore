@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add docs/images/network-lab.png docs/images/training-studio.png README.md
+          git add docs/images/network-lab.png docs/images/training-studio.png docs/images/training-controls.png README.md
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add captured Network Lab and Training Studio screenshots"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:website-kaggle
