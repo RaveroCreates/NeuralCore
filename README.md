@@ -1,284 +1,232 @@
 # NeuralCore
 
-> A modular neural network framework built entirely from scratch in Java.
+**A modular neural network framework built from scratch in Java — with an interactive Network Lab and remote Java training.**
 
-NeuralCore is a lightweight, extensible neural network framework designed to give full control over model architecture, initialization, training, and persistence without relying on external machine learning libraries. It is built from first principles for learning, experimentation, and practical use across multiple classification tasks.
+[![Live Network Lab](https://img.shields.io/badge/Network%20Lab-Live-9bd67a?style=flat-square)](https://neuralcore.ravero.in/) [![Java](https://img.shields.io/badge/Java-17%2B-orange?style=flat-square)](https://www.oracle.com/java/) [![GitHub Actions](https://img.shields.io/github/actions/workflow/status/RaveroCreates/NeuralCore/kaggle-studio.yml?branch=master&style=flat-square&label=Kaggle%20checks)](https://github.com/RaveroCreates/NeuralCore/actions/workflows/kaggle-studio.yml)
 
----
+**[Explore the live platform → neuralcore.ravero.in](https://neuralcore.ravero.in/)** · [Source code](https://github.com/RaveroCreates/NeuralCore) · [Report an issue](https://github.com/RaveroCreates/NeuralCore/issues/new)
 
-## Features
+NeuralCore implements the fundamentals of dense neural networks directly in Java, without relying on an external machine learning framework for its numerical engine. It is designed for experimentation, learning, and development: configure the architecture, select mathematical components independently, train a network, and inspect what actually happens to its parameters.
 
-### Interactive network lab
+## What makes NeuralCore different?
 
-Open the [live Network Lab](https://neuralcore-jet.vercel.app) to inspect a dense network, edit an input, trace a sample gradient, or replay training. Start with the recorded Iris classifier or import your own `.ncrun` model. The **Field guide** includes a Kaggle notebook and downloadable Java, PyTorch, and Keras tools. Training runs in a browser worker and completed checkpoints are saved in IndexedDB on the current device.
+- **Independent layer configuration:** choose the width, activation, weight initializer, and bias initializer of each hidden layer; configure the output layer separately.
+- **Transparent training:** forward propagation, backpropagation, gradient calculation, and parameter updates are implemented in Java.
+- **Parallel mini-batch training:** configurable worker threads calculate sample gradients against shared model parameters before batch updates.
+- **Interactive inspection:** explore neurons, connections, activations, gradients, model predictions, and recorded training checkpoints.
+- **Remote Java execution:** launch private Kaggle notebooks that compile NeuralCore's bundled Java source and use the actual engine to train.
+- **Portable recordings:** export and import `.ncrun` recordings; inspect supported dense networks trained with Java, PyTorch, or Keras.
 
-For remote training, choose **Train a network → Kaggle**. Connect a Kaggle API token, select the Iris example, upload a labeled CSV up to 512 KiB, or attach a Kaggle dataset by its `owner/slug`. Choose a target column and numeric feature columns by supplying a CSV containing those columns. Set the layer widths, epochs, batch size, and learning rate, then choose **Start on Kaggle**. The lab submits a private CPU notebook that compiles the bundled Java sources from the deployed revision (Java 17+ JDK required). The Training Studio supports independent hidden/output layer activations and initializers, compatible losses, learning-rate schedules, batch size, worker count, initial row shuffling and checkpoint intervals. The imported run includes an execution manifest with source SHA-256, Git commit when available, Java version, command, configuration and elapsed time. Choose **Open recorded run** when the job finishes to inspect predictions and replay epochs. Reconnect after a refresh to recover job references stored on this device. The token is held in tab memory. The same-origin API is available in both Vite development and the Vercel deployment.
+## Explore the Network Lab
 
-Run the frontend with Node 22.12+ or 24 and `npm ci`, then `npm run dev`. Use `npm run build` for a production build and `npm test` on Node 24 for the reference calculations. See [the recording toolkit](integrations/README.md) for model conversion and the run format. To rebuild its downloadable ZIP, set `JAVA_HOME` to a JDK 17+ installation and run `python integrations/build_kit.py`.
+Open **[neuralcore.ravero.in](https://neuralcore.ravero.in/)**. The bundled Iris example lets you explore a recorded classifier immediately, without connecting Kaggle.
 
-The bundled example uses the [UCI Iris dataset](https://archive.ics.uci.edu/dataset/53/iris) by R. A. Fisher, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Regenerate the example checkpoints with `node lab-tests/make-demo.ts` on Node 24.
+| Workspace | What you can do |
+| --- | --- |
+| Network visualization | Inspect dense layers, weights, connections, and individual neurons. |
+| Input & prediction | Edit numeric inputs and trace how the model responds. |
+| Gradient inspection | Examine the loss and sample gradients through the network. |
+| Training replay | Move through recorded checkpoints and compare how parameters change. |
+| Browser training | Train supported dense networks locally using the browser implementation. |
+| Kaggle Training Studio | Configure and submit training to the Java engine on a private Kaggle notebook. |
+| Import / export | Open or download `.ncrun` recordings, including supported external-framework exports. |
 
-### Java engine
+Browser training uses a separate TypeScript implementation in a Web Worker. Kaggle training runs the Java engine; the two execution paths should not be confused. Recordings can be saved locally in IndexedDB.
 
-* Fully customizable neural network architecture
-* Forward propagation and backpropagation from scratch
-* Hidden and output activation functions
-* Multiple weight and bias initialization strategies
-* Multiple loss functions
-* Learning rate schedules
-* Model saving and loading
-* Training utilities and visualization helpers
-* Designed to be easy to extend with custom components
+## Kaggle Training Studio
 
----
+1. Open the [Network Lab](https://neuralcore.ravero.in/) and choose **Train a network → Kaggle**.
+2. Connect your own Kaggle account with an [API token](https://www.kaggle.com/settings/api).
+3. Select the Iris example, upload a labeled numeric CSV (up to 512 KiB), or attach a Kaggle dataset using its `owner/slug` reference.
+4. Configure your network: hidden layers, individual activations and initializers, output activation, loss, learning-rate schedule, epochs, batch size, worker count, initial row shuffling, and checkpoint interval.
+5. Submit the private CPU notebook, check its status, and open the recorded run when it completes.
 
-## Supported Components
+### How to verify Java execution
 
-### Activation Functions
+The generated notebook bundles the Java source from the deployed version, checks the source SHA-256 digest, compiles it with `javac`, then launches `Save.KaggleTrain`. Python handles notebook orchestration and data preparation; the Java implementation performs neural-network training.
 
-#### Hidden Layers
+The imported recording includes a **Java execution manifest** with the source digest, Git commit when available, Java runtime, executed command, training configuration, effective worker count, and elapsed time. Download the manifest from the lab and inspect the notebook and its logs on Kaggle. This is useful reproducibility information, not independent cryptographic attestation.
 
-* ReLU
-* Leaky ReLU
-* Sigmoid
-* Linear
+The API token stays in tab memory and is sent to the same-origin API for Kaggle requests. It is not embedded in notebook source. Training notebooks are private, use CPU, and have internet access disabled. A Java 17+ JDK must be available in the notebook environment.
 
-#### Output Layers
+## Supported Java components
 
-* SoftMax
-* OSigmoid
-* ONull
+| Component | Implementations |
+| --- | --- |
+| Hidden activations | ReLU, Leaky ReLU, sigmoid, linear (`Null`) |
+| Output activations | Softmax, sigmoid (`OSigmoid`), linear (`ONull`) |
+| Loss functions | Mean squared error, cross-entropy, binary cross-entropy |
+| Uniform weight initialization | He, Xavier, random |
+| Normal weight initialization | He, Xavier, random |
+| Bias initialization | Zero, small constant, configurable constant (`Random` in the Java API) |
+| Learning-rate schedules | Constant, step decay, exponential decay, polynomial decay |
+| Training | Sample-wise gradient descent, mini-batch gradient descent, configurable CPU workers |
+| Persistence | Java model save/load, explicit CSV snapshots, `.ncrun` checkpoint recording |
 
-### Loss Functions
+Output activation and loss must be compatible. The Training Studio restricts incompatible combinations. The engine also validates shapes, finite numerical values, and component configuration, with contextual exceptions rather than silently continuing on failure.
 
-* MeanSquareMethod
-* CrossEntropy
-* BCrossEntropy
+## Quick start: Java
 
-### Learning Rate Schedules
+Use a JDK 17 or newer for the engine and recording toolkit (Java 21 is recommended for the standalone tests). No external ML library is required for the core example.
 
-* Constant
-* StepDecay
-* ExponentialDecay
-* PolynomialDecay
+```sh
+git clone https://github.com/RaveroCreates/NeuralCore.git
+cd NeuralCore
+mkdir -p out
+javac -d out $(find src/NeuralNetwork src/Save -name '*.java')
+```
 
-### Weight Initialization
+Create `Example.java` in the repository root. This example uses different activations and initializers for two hidden layers and trains a small XOR classifier.
 
-#### Uniform
+```java
+import NeuralNetwork.NeuralNetworkCore;
+import NeuralNetwork.config.HiddenLayerConfig;
+import NeuralNetwork.config.OutputLayerConfig;
+import NeuralNetwork.ActivationFunctions.hidden.*;
+import NeuralNetwork.ActivationFunctions.output.SoftMax;
+import NeuralNetwork.Initializer.CompositeInitializer;
+import NeuralNetwork.Initializer.Weight.Uniform.*;
+import NeuralNetwork.Initializer.Bias.ZeroInitializer;
+import NeuralNetwork.LearningRate.Constant;
+import NeuralNetwork.lossfunction.CrossEntropy;
 
-* HeInitialization
-* XavierInitialization
-* RandomInitialization
+public class Example {
+    public static void main(String[] args) {
+        var model = new NeuralNetworkCore(
+            2,
+            new HiddenLayerConfig[] {
+                new HiddenLayerConfig(8, new Relu(),
+                    new CompositeInitializer(new HeInitialization(),
+                                             new ZeroInitializer())),
+                new HiddenLayerConfig(4, new Sigmoid(),
+                    new CompositeInitializer(new XavierInitialization(),
+                                             new ZeroInitializer()))
+            },
+            new OutputLayerConfig(2, new SoftMax(),
+                new CompositeInitializer(new XavierInitialization(),
+                                         new ZeroInitializer())),
+            new CrossEntropy()
+        );
 
-#### Normal
+        double[][] inputs = {{0, 0}, {0, 1}, {1, 0}, {1, 1}};
+        double[][] targets = {{1, 0}, {0, 1}, {0, 1}, {1, 0}};
 
-* HeNormalInitialization
-* XavierNormalInitialization
-* RandomNormalInitialization
+        // epochs, schedule, learning rate, batch size, workers
+        model.train(inputs, targets, 200, new Constant(), 0.05, 4, 2);
+        System.out.println(model.predict(new double[]{0, 1}));
+    }
+}
+```
 
-### Bias Initialization
+```sh
+javac -cp out -d out Example.java
+java -cp out Example
+```
 
-* ZeroInitializer
-* SmallConstantInitialization
-* Random
+Training outcomes vary with initialization and configuration. The snippet demonstrates the API, not a guaranteed accuracy benchmark. See [independent layer configuration](docs/layer-configuration.md) for the full constructor semantics and compatibility notes.
 
----
+## Run the website locally
 
-## Project Structure
+Use Node.js 22.12+ or 24 and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm run build
+npm test
+```
+
+Use Node 24 for the test runner. To build the downloadable Java recording toolkit, use a JDK 17+ installation and run `python integrations/build_kit.py`. The hosted frontend uses Vite and React, and the Kaggle API is served through a Vercel function.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Lab[Network Lab] --> Browser[Browser worker / TypeScript]
+    Lab --> API[Kaggle API integration]
+    API --> Notebook[Private Kaggle notebook]
+    Notebook --> Java[NeuralCore Java engine]
+    Java --> Record[.ncrun checkpoint recording]
+    Browser --> Record
+    Record --> Lab
+    External[Supported PyTorch / Keras exports] --> Record
+```
+
+The Java engine is independently usable outside the website. It separates layer configuration, activations, initializers, losses, learning-rate schedules, trainable layers, and recording interfaces. The frontend is a separate visualization and experimentation layer.
+
+## Project structure
 
 ```text
 NeuralCore/
-├── Data/
-│   ├── Input/
-│   │   └── inputLayer.csv
-│   ├── Weights/
-│   │   ├── hiddenLayer1.csv
-│   │   ├── hiddenLayer2.csv
-│   │   ├── hiddenLayer3.csv
-│   │   └── outputLayer.csv
-│   ├── Bias/
-│   │   ├── hiddenLayer1.csv
-│   │   ├── hiddenLayer2.csv
-│   │   ├── hiddenLayer3.csv
-│   │   └── outputLayer.csv
-│   └── save.txt
 ├── src/
-│   ├── DataSetGenerator.java
-│   ├── Model.java
-│   ├── ImageResizer/
-│   │   ├── DatasetToBinary.java
-│   │   └── ImageResize.java
-│   ├── NeuralNetwork/
-│   │   ├── NeuralNetworkCore.java
-│   │   ├── ActivationFunctions/
-│   │   │   ├── hidden/
-│   │   │   │   ├── HiddenActivationFunction.java
-│   │   │   │   ├── LeakyRelu.java
-│   │   │   │   ├── Null.java
-│   │   │   │   ├── Relu.java
-│   │   │   │   └── Sigmoid.java
-│   │   │   └── output/
-│   │   │       ├── ONull.java
-│   │   │       ├── OSigmoid.java
-│   │   │       ├── OutputActivationFunction.java
-│   │   │       └── SoftMax.java
-│   │   ├── Initializer/
-│   │   │   ├── CompositeInitializer.java
-│   │   │   ├── Bias/
-│   │   │   │   ├── BiasInitializer.java
-│   │   │   │   ├── Random.java
-│   │   │   │   ├── SmallConstantInitialization.java
-│   │   │   │   └── ZeroInitializer.java
-│   │   │   └── Weight/
-│   │   │       ├── WeightInitializer.java
-│   │   │       ├── Normal/
-│   │   │       │   ├── HeNormalInitialization.java
-│   │   │       │   ├── Normal.java
-│   │   │       │   ├── RandomNormalInitialization.java
-│   │   │       │   └── XavierNormalInitialization.java
-│   │   │       └── Uniform/
-│   │   │           ├── HeInitialization.java
-│   │   │           ├── RandomInitialization.java
-│   │   │           ├── Uniform.java
-│   │   │           └── XavierInitialization.java
-│   │   ├── layers/
-│   │   │   ├── InputLayer.java
-│   │   │   ├── TrainableLayer.java
-│   │   │   ├── hidden/
-│   │   │   │   ├── HiddenLayer.java
-│   │   │   │   └── HiddenLayerInterface.java
-│   │   │   └── output/
-│   │   │       ├── OutputLayer.java
-│   │   │       └── OutputLayerInterface.java
-│   │   ├── LearningRate/
-│   │   │   ├── Constant.java
-│   │   │   ├── ExponentialDecay.java
-│   │   │   ├── LearningRateInterface.java
-│   │   │   ├── PolynomialDecay.java
-│   │   │   └── StepDecay.java
-│   │   └── lossfunction/
-│   │       ├── BCrossEntropy.java
-│   │       ├── CrossEntropy.java
-│   │       ├── LossFunction.java
-│   │       └── MeanSquareMethod.java
-│   ├── Save/
-│   │   └── SaveNeuralNetwork.java
-│   ├── utils/
-│   │   ├── DrawPanel28x28.java
-│   │   └── LossPlotter.java
-│   └── zzzzzzzzzzz/
-│       ├── Main.java
-│       ├── Main3.java
-│       ├── Main4.java
-│       ├── Txt
-│       └── NNFileManager/
-│           ├── NNFileManager.java
-│           ├── NNFileSplitter.java
-│           ├── TriFunction.java
-│           ├── Biases/
-│           │   └── Biases.java
-│           ├── MetaData/
-│           │   ├── MetaData.java
-│           │   ├── Section.java
-│           │   ├── HiddenLayer/
-│           │   │   └── HiddenLayer.java
-│           │   ├── InputLayer/
-│           │   │   └── InputLayer.java
-│           │   ├── LossFunction/
-│           │   │   └── LossFunction.java
-│           │   └── OutputLayer/
-│           │       └── OutputLayer.java
-│           └── Weights/
-│               └── Weights.java
-├── .gitignore
-├── Nerual Network.iml
-└── README.md
+│   ├── NeuralNetwork/     # Core, layers, training, mathematical components
+│   ├── Save/              # Persistence, Kaggle runner, checkpoint writer
+│   └── ImageResizer/      # Image and dataset utilities
+├── lab/                   # React/TypeScript Network Lab and browser trainer
+├── api/                   # Vercel API entry point
+├── server/                # Kaggle requests and generated notebook logic
+├── integrations/          # Java toolkit and external recording adapters
+├── tests/                 # Java correctness and performance tests
+├── lab-tests/             # Frontend, API and Java notebook tests
+├── public/                # Example recordings and downloadable assets
+└── docs/                  # Engine configuration, errors and performance
 ```
 
----
+## Documentation & testing
 
-## Example Usage
+| Resource | Description |
+| --- | --- |
+| [Layer configuration](docs/layer-configuration.md) | Independent components, constructor examples and compatibility |
+| [Exception handling](docs/exception-handling.md) | Shape checks, numerical failures and diagnostic context |
+| [Performance](docs/performance.md) | Disk-free training, snapshot behavior and reproducible benchmark method |
+| [Recording toolkit](integrations/README.md) | `.ncrun` format, Java saves and PyTorch/Keras exports |
+| [CI checks](https://github.com/RaveroCreates/NeuralCore/actions/workflows/kaggle-studio.yml) | Frontend build, automated tests and generated Java notebook execution |
 
-```java
-NeuralNetworkCore nn = new NeuralNetworkCore(
-    5003,
-    new int[]{512, 256, 128, 64, 32},
-    new LeakyRelu(),
-    new CompositeInitializer(
-        new HeInitialization(),
-        new SmallConstantInitialization()
-    ),
-    5,
-    new OSigmoid(),
-    new CompositeInitializer(
-        new HeInitialization(),
-        new SmallConstantInitialization()
-    ),
-    new BCrossEntropy()
-);
+Run the Java regression suites with Java 21 in a disposable working directory:
+
+```sh
+mkdir -p out
+javac -d out $(find src/NeuralNetwork src/Save src/ImageResizer tests -name '*.java')
+for test in LayerConfigurationTest ExceptionFlowTest GradientRegressionTest PerformanceRegressionTest BatchTrainingTest; do
+  java -cp out "$test" || exit 1
+done
 ```
 
----
+For the generated notebook integration test, install Node 24, Python 3 and a JDK 17+ and run:
 
-## Use Cases
+```sh
+node --experimental-strip-types lab-tests/kaggle-notebook.mjs
+```
 
-NeuralCore has been used for:
+The integration test runs generated notebooks locally against the compiled Java engine with custom configurations. Live Kaggle runs depend on the user's account, dataset permissions and available notebook runtime.
 
-* ECG classification
-* Traffic light recognition
-* Handwritten digit recognition
-* Custom neural network experiments
+## Current scope & roadmap
 
----
+NeuralCore is an evolving dense-network framework, not a transformer runtime or a replacement for mature production ML frameworks. GPU acceleration and distributed execution are not currently implemented in the core. The managed Kaggle workflow currently accepts numeric labeled CSV classification data; its recording size is limited to 64 MiB.
 
-## Why NeuralCore?
-
-Most deep learning libraries hide the math. NeuralCore was built to expose the full pipeline so you can understand how neural networks work internally, modify every component, and experiment freely with different architectures and training strategies.
-
----
-
-## Technologies
-
-* Java
-* Object-Oriented Programming
-* Backpropagation
-* Gradient Descent
-* Matrix Operations
-* File-based model persistence
-
----
-
-## Roadmap
-
-* [ ] CNN support
-* [ ] RNN support
-* [ ] Dropout
-* [ ] Batch Normalization
-* [ ] Adam Optimizer
-* [ ] Momentum
-* [ ] RMSProp
-* [ ] Mini-batch training
-* [ ] Automatic differentiation
-* [ ] Cleaner package structure
-* [ ] Rename temporary folders and files
-
----
+- [x] Independent dense-layer configurations
+- [x] Mini-batch training and parallel CPU workers
+- [x] Network visualization and checkpoint inspection
+- [x] Configurable Kaggle training and execution manifest
+- [ ] Additional layer types, including convolutional and recurrent networks
+- [ ] Adam, momentum and RMSProp optimizers
+- [ ] Dropout and batch normalization
+- [ ] Automatic differentiation and more general computation graphs
+- [ ] Broader reproducible benchmarking and hardware acceleration experiments
 
 ## Contributing
 
-Contributions, bug reports, and feature suggestions are welcome.
+Feedback, bug reports, test cases, benchmarking contributions and ideas are welcome, particularly from developers working on ML systems in Java.
 
-1. Fork the repository
-2. Create a branch
-3. Make your changes
-4. Open a pull request
+Fork the repository, make focused changes on a branch, run the relevant tests, and open a pull request. For numerical changes, include a reproducible test case and explain the expected behavior. Please do not include personal datasets, Kaggle tokens, or other credentials.
 
----
+## Acknowledgments & license
 
-## License
+The bundled Iris example uses the [UCI Iris dataset](https://archive.ics.uci.edu/dataset/53/iris) by R. A. Fisher (CC BY 4.0). NeuralCore's existing project documentation declares the MIT license.
 
-This project is licensed under the MIT License.
+Built with Java, curiosity, and the belief that machine learning should be understandable from the inside.
 
----
-
-**NeuralCore** is an educational and extensible neural network framework built from scratch in Java.
+**[Launch NeuralCore](https://neuralcore.ravero.in/)**
