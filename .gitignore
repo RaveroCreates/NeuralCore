@@ -27,8 +27,3 @@ bin/
 
 ### Mac OS ###
 .DS_Store
-node_modules/
-dist/
-.vercel/
-__pycache__/
-.lab-checks/

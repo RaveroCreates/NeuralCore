@@ -204,10 +204,6 @@ public class NeuralNetworkCore implements Serializable {
     }
 
     public double[] train(double[][] inputs, double[][] targets, int epochs, LearningRateInterface learningRateInterface, double initialLearningRate) {
-        return train(inputs, targets, epochs, learningRateInterface, initialLearningRate, null);
-    }
-
-    public double[] train(double[][] inputs, double[][] targets, int epochs, LearningRateInterface learningRateInterface, double initialLearningRate, EpochRecorder recorder) {
         require(inputs != null && targets != null && inputs.length > 0 && inputs.length == targets.length,
                 Code.SHAPE, "Training requires nonempty inputs and one target per sample");
         require(epochs > 0 && learningRateInterface != null, Code.CONFIGURATION, "Training requires positive epochs and a learning-rate schedule");
@@ -217,7 +213,6 @@ public class NeuralNetworkCore implements Serializable {
              ((NeuralNetwork.LearningRate.PolynomialDecay) learningRateInterface).maxEpoch=epochs;
         }
 
-        if (recorder != null) recorder.record(this, 0, null);
         for (int epoch = 0; epoch < epochs; epoch++) {
             double totalLoss = 0;
             double lr;
@@ -259,7 +254,6 @@ public class NeuralNetworkCore implements Serializable {
                 }
             }
             loss[epoch]=totalLoss / inputs.length;
-            if (recorder != null) recorder.record(this, epoch + 1, loss[epoch]);
 
             System.out.println("Epoch " + (epoch + 1) + ", Loss: " + (totalLoss / inputs.length));
         }
@@ -282,12 +276,6 @@ public class NeuralNetworkCore implements Serializable {
     public double[] train(double[][] inputs, double[][] targets, int epochs,
                           LearningRateInterface learningRateInterface, double initialLearningRate,
                           int batchSize, int workers) {
-        return train(inputs, targets, epochs, learningRateInterface, initialLearningRate, batchSize, workers, null);
-    }
-
-    public double[] train(double[][] inputs, double[][] targets, int epochs,
-                          LearningRateInterface learningRateInterface, double initialLearningRate,
-                          int batchSize, int workers, EpochRecorder recorder) {
         require(inputs != null && targets != null && inputs.length > 0
                 && inputs.length == targets.length, Code.SHAPE,
                 "Training requires nonempty inputs and one target per sample");
@@ -312,7 +300,6 @@ public class NeuralNetworkCore implements Serializable {
         if (learningRateInterface instanceof NeuralNetwork.LearningRate.PolynomialDecay) {
             ((NeuralNetwork.LearningRate.PolynomialDecay) learningRateInterface).maxEpoch = epochs;
         }
-        if (recorder != null) recorder.record(this, 0, null);
         try (BatchWorkers batchWorkers = new BatchWorkers(inputs, targets, hiddenCalc, outputCalc,
                 sampleLosses, Math.min(workers, capacity))) {
             for (int epoch = 0; epoch < epochs; epoch++) {
@@ -363,7 +350,6 @@ public class NeuralNetworkCore implements Serializable {
                     offset += count;
                 }
                 loss[epoch] = totalLoss / inputs.length;
-                if (recorder != null) recorder.record(this, epoch + 1, loss[epoch]);
                 System.out.println("Epoch " + (epoch + 1) + ", Loss: " + loss[epoch]);
             }
         }

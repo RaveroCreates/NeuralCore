@@ -17,8 +17,11 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
     steps:
+      # Keep the existing scheduled experiment on the default branch, but execute
+      # the preserved research revision rather than the Java-only working tree.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: bfe4af3ce70b94edca01d1f3d3eb69fa5091dffc
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
