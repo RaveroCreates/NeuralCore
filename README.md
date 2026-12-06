@@ -4,7 +4,7 @@
 
 This branch contains the website integration built on the Java engine. For the standalone AI-assisted Java engine, see [`master`](https://github.com/RaveroCreates/NeuralCore/tree/master). For the original historical Java implementation before the later AI-assisted changes, see [`original-java`](https://github.com/RaveroCreates/NeuralCore/tree/original-java).
 
-[![Live Network Lab](https://img.shields.io/badge/Network%20Lab-Live-9bd67a?style=flat-square)](https://neuralcore.ravero.in/) [![Java](https://img.shields.io/badge/Java-17%2B-orange?style=flat-square)](https://www.oracle.com/java/) [![GitHub Actions](https://img.shields.io/github/actions/workflow/status/RaveroCreates/NeuralCore/kaggle-studio.yml?branch=master&style=flat-square&label=Kaggle%20checks)](https://github.com/RaveroCreates/NeuralCore/actions/workflows/kaggle-studio.yml)
+[![Live Network Lab](https://img.shields.io/badge/Network%20Lab-Live-9bd67a?style=flat-square)](https://neuralcore.ravero.in/) [![Java](https://img.shields.io/badge/Java-17%2B-orange?style=flat-square)](https://www.oracle.com/java/) [![GitHub Actions](https://img.shields.io/github/actions/workflow/status/RaveroCreates/NeuralCore/kaggle-studio.yml?branch=website-kaggle&style=flat-square&label=Kaggle%20checks)](https://github.com/RaveroCreates/NeuralCore/actions/workflows/kaggle-studio.yml)
 
 **[Explore the live platform → neuralcore.ravero.in](https://neuralcore.ravero.in/)** · [Source code](https://github.com/RaveroCreates/NeuralCore) · [Report an issue](https://github.com/RaveroCreates/NeuralCore/issues/new)
 
@@ -36,6 +36,8 @@ Open **[neuralcore.ravero.in](https://neuralcore.ravero.in/)**. The bundled Iris
 Browser training uses a separate TypeScript implementation in a Web Worker. Kaggle training runs the Java engine; the two execution paths should not be confused. Recordings can be saved locally in IndexedDB.
 
 ## Kaggle Training Studio
+
+![Kaggle notebook execution architecture](docs/images/kaggle-execution.svg)
 
 1. Open the [Network Lab](https://neuralcore.ravero.in/) and choose **Train a network → Kaggle**.
 2. Connect your own Kaggle account with an [API token](https://www.kaggle.com/settings/api).
