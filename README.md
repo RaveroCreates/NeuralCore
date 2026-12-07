@@ -1,6 +1,6 @@
 # NeuralCore · Original Java
 
-> Historical implementation by Raghav, before the subsequent AI-assisted fixes and enhancements. The Java source remains exactly as it was at [`4e1d397`](https://github.com/RaveroCreates/NeuralCore/commit/4e1d397e89d272e901e196dc40ab221f2e787a54). Only this branch's documentation and its illustration were added later.
+> Historical implementation by Raghav, before the subsequent AI-assisted fixes and enhancements. The original implementation is preserved at [`4e1d397`](https://github.com/RaveroCreates/NeuralCore/commit/4e1d397e89d272e901e196dc40ab221f2e787a54). This branch now includes an AI-assisted naming and directory-only refactor; no algorithm fixes or training enhancements were applied.
 
 [Enhanced Java engine](https://github.com/RaveroCreates/NeuralCore/tree/master) · [Website & Kaggle branch](https://github.com/RaveroCreates/NeuralCore/tree/website-kaggle) · [Live lab](https://neuralcore.ravero.in/)
 
@@ -81,113 +81,20 @@ NeuralCore is a lightweight, extensible neural network framework designed to giv
 ## Project Structure
 
 ```text
-NeuralCore/
-├── Data/
-│   ├── Input/
-│   │   └── inputLayer.csv
-│   ├── Weights/
-│   │   ├── hiddenLayer1.csv
-│   │   ├── hiddenLayer2.csv
-│   │   ├── hiddenLayer3.csv
-│   │   └── outputLayer.csv
-│   ├── Bias/
-│   │   ├── hiddenLayer1.csv
-│   │   ├── hiddenLayer2.csv
-│   │   ├── hiddenLayer3.csv
-│   │   └── outputLayer.csv
-│   └── save.txt
-├── src/
-│   ├── DataSetGenerator.java
-│   ├── Model.java
-│   ├── ImageResizer/
-│   │   ├── DatasetToBinary.java
-│   │   └── ImageResize.java
-│   ├── NeuralNetwork/
-│   │   ├── NeuralNetworkCore.java
-│   │   ├── ActivationFunctions/
-│   │   │   ├── hidden/
-│   │   │   │   ├── HiddenActivationFunction.java
-│   │   │   │   ├── LeakyRelu.java
-│   │   │   │   ├── Null.java
-│   │   │   │   ├── Relu.java
-│   │   │   │   └── Sigmoid.java
-│   │   │   └── output/
-│   │   │       ├── ONull.java
-│   │   │       ├── OSigmoid.java
-│   │   │       ├── OutputActivationFunction.java
-│   │   │       └── SoftMax.java
-│   │   ├── Initializer/
-│   │   │   ├── CompositeInitializer.java
-│   │   │   ├── Bias/
-│   │   │   │   ├── BiasInitializer.java
-│   │   │   │   ├── Random.java
-│   │   │   │   ├── SmallConstantInitialization.java
-│   │   │   │   └── ZeroInitializer.java
-│   │   │   └── Weight/
-│   │   │       ├── WeightInitializer.java
-│   │   │       ├── Normal/
-│   │   │       │   ├── HeNormalInitialization.java
-│   │   │       │   ├── Normal.java
-│   │   │       │   ├── RandomNormalInitialization.java
-│   │   │       │   └── XavierNormalInitialization.java
-│   │   │       └── Uniform/
-│   │   │           ├── HeInitialization.java
-│   │   │           ├── RandomInitialization.java
-│   │   │           ├── Uniform.java
-│   │   │           └── XavierInitialization.java
-│   │   ├── layers/
-│   │   │   ├── InputLayer.java
-│   │   │   ├── TrainableLayer.java
-│   │   │   ├── hidden/
-│   │   │   │   ├── HiddenLayer.java
-│   │   │   │   └── HiddenLayerInterface.java
-│   │   │   └── output/
-│   │   │       ├── OutputLayer.java
-│   │   │       └── OutputLayerInterface.java
-│   │   ├── LearningRate/
-│   │   │   ├── Constant.java
-│   │   │   ├── ExponentialDecay.java
-│   │   │   ├── LearningRateInterface.java
-│   │   │   ├── PolynomialDecay.java
-│   │   │   └── StepDecay.java
-│   │   └── lossfunction/
-│   │       ├── BCrossEntropy.java
-│   │       ├── CrossEntropy.java
-│   │       ├── LossFunction.java
-│   │       └── MeanSquareMethod.java
-│   ├── Save/
-│   │   └── SaveNeuralNetwork.java
-│   ├── utils/
-│   │   ├── DrawPanel28x28.java
-│   │   └── LossPlotter.java
-│   └── zzzzzzzzzzz/
-│       ├── Main.java
-│       ├── Main3.java
-│       ├── Main4.java
-│       ├── Txt
-│       └── NNFileManager/
-│           ├── NNFileManager.java
-│           ├── NNFileSplitter.java
-│           ├── TriFunction.java
-│           ├── Biases/
-│           │   └── Biases.java
-│           ├── MetaData/
-│           │   ├── MetaData.java
-│           │   ├── Section.java
-│           │   ├── HiddenLayer/
-│           │   │   └── HiddenLayer.java
-│           │   ├── InputLayer/
-│           │   │   └── InputLayer.java
-│           │   ├── LossFunction/
-│           │   │   └── LossFunction.java
-│           │   └── OutputLayer/
-│           │       └── OutputLayer.java
-│           └── Weights/
-│               └── Weights.java
-├── .gitignore
-├── Nerual Network.iml
-└── README.md
+src/main/java/in/ravero/neuralcore/
+  core/ activation/ initializer/ learningrate/ loss/
+  layers/ persistence/ image/ utils/ examples/
+docs/legacy-prototypes/
+Data/
 ```
+
+Compile with a compatible JDK (the historical IDE configuration used JDK 25):
+
+```sh
+javac -d out $(find src/main/java -name '*.java')
+```
+
+Older Java-serialized models may require the historical commit because package names changed.
 
 ---
 
@@ -253,8 +160,8 @@ Most deep learning libraries hide the math. NeuralCore was built to expose the f
 * [ ] RMSProp
 * [ ] Mini-batch training
 * [ ] Automatic differentiation
-* [ ] Cleaner package structure
-* [ ] Rename temporary folders and files
+* [x] Cleaner package structure
+* [x] Rename temporary folders and files
 
 ---
 
