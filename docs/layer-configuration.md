@@ -3,16 +3,16 @@
 Each hidden layer can have its own activation and composite initializer. The output layer has its own vector activation and initializer. The loss remains an independent network-level component. The forward, delta and parameter-update equations are unchanged.
 
 ```java
-import NeuralNetwork.NeuralNetworkCore;
-import NeuralNetwork.config.HiddenLayerConfig;
-import NeuralNetwork.config.OutputLayerConfig;
-import NeuralNetwork.ActivationFunctions.hidden.*;
-import NeuralNetwork.ActivationFunctions.output.*;
-import NeuralNetwork.Initializer.CompositeInitializer;
-import NeuralNetwork.Initializer.Weight.Uniform.*;
-import NeuralNetwork.Initializer.Bias.ZeroInitializer;
-import NeuralNetwork.lossfunction.CrossEntropy;
-import NeuralNetwork.LearningRate.Constant;
+import in.ravero.neuralcore.core.NeuralNetworkCore;
+import in.ravero.neuralcore.config.HiddenLayerConfig;
+import in.ravero.neuralcore.config.OutputLayerConfig;
+import in.ravero.neuralcore.activation.hidden.*;
+import in.ravero.neuralcore.activation.output.*;
+import in.ravero.neuralcore.initializer.CompositeInitializer;
+import in.ravero.neuralcore.initializer.weight.uniform.*;
+import in.ravero.neuralcore.initializer.bias.ZeroInitializer;
+import in.ravero.neuralcore.loss.CrossEntropy;
+import in.ravero.neuralcore.learningrate.Constant;
 
 var nn = new NeuralNetworkCore(
     1024,
@@ -45,7 +45,7 @@ The entire configuration is checked before initializing weights. Invalid configu
 ```java
 try {
     // Construct, train, or run the model.
-} catch (NeuralNetwork.exceptions.NeuralCoreException e) {
+} catch (in.ravero.neuralcore.exceptions.NeuralCoreException e) {
     System.err.println(e.diagnostic());
 }
 ```
@@ -64,11 +64,7 @@ An example with a malformed initializer in the second hidden layer:
 With Java 21, compile the core, save/dataset helpers, and standalone tests from the repository root:
 
 ```sh
-javac -d out $(find src/NeuralNetwork src/Save src/ImageResizer tests -name '*.java')
-java -cp out LayerConfigurationTest
-java -cp out ExceptionFlowTest
-java -cp out GradientRegressionTest
-java -cp out PerformanceRegressionTest
+mvn clean verify
 ```
 
 The new test suite checks mixed activations and initializers, expanding layers, old/new constructor equivalence, initializer arguments, validation-before-initialization, original causes, interruption, and serialization. Run the tests in a disposable working directory when checking file exports.

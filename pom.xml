@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>in.ravero</groupId><artifactId>neuralcore</artifactId><version>1.0.0-SNAPSHOT</version>
+  <name>NeuralCore</name><description>Modular Java neural network engine</description>
+  <properties><maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+  <build><plugins>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
+    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version><executions>
+        <execution><id>LayerConfigurationTest</id><phase>integration-test</phase><goals><goal>exec</goal></goals><configuration><executable>java</executable><classpathScope>test</classpathScope><workingDirectory>${project.build.directory}</workingDirectory><arguments><argument>-cp</argument><classpath/><argument>in.ravero.neuralcore.regression.LayerConfigurationTest</argument></arguments></configuration></execution>
+        <execution><id>ExceptionFlowTest</id><phase>integration-test</phase><goals><goal>exec</goal></goals><configuration><executable>java</executable><classpathScope>test</classpathScope><workingDirectory>${project.build.directory}</workingDirectory><arguments><argument>-cp</argument><classpath/><argument>in.ravero.neuralcore.regression.ExceptionFlowTest</argument></arguments></configuration></execution>
+        <execution><id>GradientRegressionTest</id><phase>integration-test</phase><goals><goal>exec</goal></goals><configuration><executable>java</executable><classpathScope>test</classpathScope><workingDirectory>${project.build.directory}</workingDirectory><arguments><argument>-cp</argument><classpath/><argument>in.ravero.neuralcore.regression.GradientRegressionTest</argument></arguments></configuration></execution>
+        <execution><id>PerformanceRegressionTest</id><phase>integration-test</phase><goals><goal>exec</goal></goals><configuration><executable>java</executable><classpathScope>test</classpathScope><workingDirectory>${project.build.directory}</workingDirectory><arguments><argument>-cp</argument><classpath/><argument>in.ravero.neuralcore.regression.PerformanceRegressionTest</argument></arguments></configuration></execution>
+        <execution><id>BatchTrainingTest</id><phase>integration-test</phase><goals><goal>exec</goal></goals><configuration><executable>java</executable><classpathScope>test</classpathScope><workingDirectory>${project.build.directory}</workingDirectory><arguments><argument>-cp</argument><classpath/><argument>in.ravero.neuralcore.regression.BatchTrainingTest</argument></arguments></configuration></execution>
+    </executions></plugin>
+  </plugins></build>
+</project>

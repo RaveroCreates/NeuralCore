@@ -21,7 +21,7 @@ Run the Java 21+ commands in [exception-handling.md](exception-handling.md) from
 
 ## Benchmark
 
-Compile `tests/PerformanceBenchmark.java` with the engine and run it with Java 21 in a disposable directory. The default mode measures three runs of 10,000 training samples (after 1,000 warm-up samples per run), using the same seeded 3 -> 6 -> 1 XOR network. The `initializers` argument measures Xavier initialization for 128 x 128 weight matrices. Compare the same benchmark against the prior revision to measure the effect of removing CSV I/O and artificial delays. Results vary with hardware, filesystem and JVM warm-up.
+Compile `src/test/java/in/ravero/neuralcore/regression/PerformanceBenchmark.java` with the engine and run it with Java 21 in a disposable directory. The default mode measures three runs of 10,000 training samples (after 1,000 warm-up samples per run), using the same seeded 3 -> 6 -> 1 XOR network. The `initializers` argument measures Xavier initialization for 128 x 128 weight matrices. Compare the same benchmark against the prior revision to measure the effect of removing CSV I/O and artificial delays. Results vary with hardware, filesystem and JVM warm-up.
 
 Measured in the development environment:
 

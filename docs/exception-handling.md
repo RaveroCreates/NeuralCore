@@ -3,7 +3,7 @@
 NeuralCore throws `NeuralCoreException` (an unchecked Java exception) for runtime failures. The `Code` enum distinguishes configuration, shape, state, numerical, initialization, activation, loss, learning rate, layer, network, training, persistence, dataset and interruption errors. `getCode()` describes the current operation; `getRootCode()` identifies the deepest classified failure. `getCause()` and `printStackTrace()` retain the original exception and stack traces. No `System.exit()` is called by the library.
 
 ```java
-import NeuralNetwork.exceptions.NeuralCoreException;
+import in.ravero.neuralcore.exceptions.NeuralCoreException;
 
 try {
     model.train(inputs, targets, 100, schedule, 0.01);
@@ -27,8 +27,7 @@ From the repository root, compile the engine and test in a disposable working di
 
 ```sh
 mkdir -p /tmp/neuralcore-test/classes
-javac -d /tmp/neuralcore-test/classes $(find src/NeuralNetwork src/Save src/ImageResizer -name '*.java') tests/ExceptionFlowTest.java tests/GradientRegressionTest.java tests/PerformanceRegressionTest.java
-(cd /tmp/neuralcore-test && java -cp classes ExceptionFlowTest && java -cp classes GradientRegressionTest && java -cp classes PerformanceRegressionTest)
+mvn clean verify
 ```
 
 The `Model` and `DataSetGenerator` example applications print the complete diagnostic once and exit with a nonzero status on engine errors. The library itself never terminates the process.

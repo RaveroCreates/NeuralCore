@@ -14,7 +14,7 @@ NeuralCore began as a personal project to understand and implement neural networ
 
 **[Live Network Lab](https://neuralcore.ravero.in/)** — the optional website is maintained separately from the Java engine.
 
-The original version is preserved at [`4e1d397`](https://github.com/RaveroCreates/NeuralCore/commit/4e1d397e89d272e901e196dc40ab221f2e787a54). The Java engine in this branch is the pre-website version at [`423f64a`](https://github.com/RaveroCreates/NeuralCore/commit/423f64aabef7992b20a2f14c9823fcd90c508bb7), immediately after reusable mini-batch worker threads were added. This distinction makes the evolution of the personal project and the later AI-assisted changes explicit.
+The original version is preserved at [`4e1d397`](https://github.com/RaveroCreates/NeuralCore/commit/4e1d397e89d272e901e196dc40ab221f2e787a54). The Java engine in this branch is based on the pre-website version at [`423f64a`](https://github.com/RaveroCreates/NeuralCore/commit/423f64aabef7992b20a2f14c9823fcd90c508bb7), immediately after reusable mini-batch worker threads were added. This distinction makes the evolution of the personal project and the later AI-assisted changes explicit.
 
 ## Java engine
 
@@ -63,23 +63,22 @@ Requires Java 21 for the documented regression suite. Clone this Java-only branc
 ```sh
 git clone --branch master https://github.com/RaveroCreates/NeuralCore.git
 cd NeuralCore
-mkdir -p out
-javac -d out $(find src/NeuralNetwork src/Save -name '*.java')
+mvn clean verify
 ```
 
 Create `Example.java`:
 
 ```java
-import NeuralNetwork.NeuralNetworkCore;
-import NeuralNetwork.config.HiddenLayerConfig;
-import NeuralNetwork.config.OutputLayerConfig;
-import NeuralNetwork.ActivationFunctions.hidden.*;
-import NeuralNetwork.ActivationFunctions.output.SoftMax;
-import NeuralNetwork.Initializer.CompositeInitializer;
-import NeuralNetwork.Initializer.Weight.Uniform.*;
-import NeuralNetwork.Initializer.Bias.ZeroInitializer;
-import NeuralNetwork.LearningRate.Constant;
-import NeuralNetwork.lossfunction.CrossEntropy;
+import in.ravero.neuralcore.core.NeuralNetworkCore;
+import in.ravero.neuralcore.config.HiddenLayerConfig;
+import in.ravero.neuralcore.config.OutputLayerConfig;
+import in.ravero.neuralcore.activation.hidden.*;
+import in.ravero.neuralcore.activation.output.SoftMax;
+import in.ravero.neuralcore.initializer.CompositeInitializer;
+import in.ravero.neuralcore.initializer.weight.uniform.*;
+import in.ravero.neuralcore.initializer.bias.ZeroInitializer;
+import in.ravero.neuralcore.learningrate.Constant;
+import in.ravero.neuralcore.loss.CrossEntropy;
 
 public class Example {
     public static void main(String[] args) {
@@ -110,8 +109,8 @@ public class Example {
 ```
 
 ```sh
-javac -cp out -d out Example.java
-java -cp out Example
+javac -cp target/classes -d out Example.java
+java -cp target/classes:out Example
 ```
 
 This illustrates the training API; accuracy depends on architecture, initialization and training settings.
@@ -133,14 +132,23 @@ model.train(inputs, targets, 100, new Constant(), 0.01, 32, 4);
 ## Repository structure
 
 ```text
-src/
-├── NeuralNetwork/    # Java neural-network engine
-├── Save/             # Model persistence
-├── ImageResizer/     # Image and dataset utilities
-└── utils/            # Utilities
-tests/                # Java regression and performance tests
-docs/                 # Engine documentation
-Data/                 # Historical model/data artifacts
+pom.xml
+src/main/java/in/ravero/neuralcore/
+  core/          # Network engine
+  activation/    # Hidden and output activations
+  initializer/   # Weight and bias initialization
+  learningrate/  # Learning-rate schedules
+  loss/          # Loss functions
+  layers/        # Layer implementations
+  config/        # Layer configuration
+  exceptions/    # Diagnostics
+  persistence/   # Model save/load
+  image/         # Image and dataset utilities
+  utils/         # Utilities
+  examples/      # Runnable examples
+src/test/java/in/ravero/neuralcore/regression/
+docs/legacy-prototypes/ # Archived unfinished experiments
+Data/                  # Historical model/data artifacts
 ```
 
 ## Documentation and tests
@@ -150,12 +158,12 @@ Data/                 # Historical model/data artifacts
 - [Performance improvements](docs/performance.md)
 
 ```sh
-mkdir -p out
-javac -d out $(find src/NeuralNetwork src/Save src/ImageResizer tests -name '*.java')
-for test in LayerConfigurationTest ExceptionFlowTest GradientRegressionTest PerformanceRegressionTest BatchTrainingTest; do
-  java -cp out "$test" || exit 1
-done
+mvn clean verify
 ```
+
+The regression suite runs during Maven's integration-test phase. The JAR is built locally at `target/neuralcore-1.0.0-SNAPSHOT.jar` (not published to Maven Central). Use JDK 21 and Maven 3.8+.
+
+**Migration:** package names have changed. Previously serialized Java models and datasets are not guaranteed to load in this version. Use the historical revision `9fc8953` to read older artifacts; do not deserialize untrusted files. The numerical engine and training algorithms are unchanged.
 
 Run these commands in a disposable working directory when testing persistence or snapshot exports.
 
