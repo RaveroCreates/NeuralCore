@@ -63,6 +63,11 @@ function Modal({
 function Guide() {
   return (
     <div className="stack guide">
+      <p>NeuralCore source code and documentation:{" "}
+        <a href="https://github.com/RaveroCreates/NeuralCore" target="_blank" rel="noreferrer">
+          RaveroCreates/NeuralCore
+        </a>.
+      </p>
       <h3>Train with Kaggle</h3>
       <p>Choose <b>Train a network → Kaggle</b> to connect your account, submit a private training job, and open the recorded epochs here.</p>
       <h3>Run the notebook manually</h3>
