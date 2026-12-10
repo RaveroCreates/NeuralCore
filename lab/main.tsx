@@ -26,6 +26,7 @@ import Kaggle, { type KaggleSession } from "./Kaggle";
 import { Prediction, Inspector, Timeline } from "./Inspector";
 import { forward, validate, type Frame, type Run, type Sample } from "./core";
 import { download, persist, restore } from "./io";
+import Landing, { useLanding } from "./Landing";
 import "./style.css";
 function Modal({
   title,
@@ -144,6 +145,7 @@ function App() {
     [refFrame, RF] = useState<Frame>(),
     [refInput, RI] = useState<Sample>(),
     [saved, Saved] = useState(false);
+  const landing = useLanding();
   const worker = useRef<Worker | null>(null),
     picker = useRef<HTMLInputElement>(null),
     active = useRef<Run | undefined>(undefined),
@@ -343,6 +345,15 @@ function App() {
         </div>
         <nav>
           <button
+            onClick={() => {
+              M("");
+              landing.open();
+            }}
+          >
+            <Waypoints size={15} />
+            Overview
+          </button>
+          <button
             className={modal !== "guide" ? "active" : ""}
             onClick={() => M("")}
           >
@@ -367,6 +378,14 @@ function App() {
           </button>
         </div>
       </header>
+      {landing.show && (
+        <Landing
+          onEnterLab={() => M("")}
+          onOpenModel={() => M("open")}
+          onTrain={() => M("train")}
+          onDismiss={landing.dismiss}
+        />
+      )}
       {error && (
         <div className="toast" role="alert">
           {error}
