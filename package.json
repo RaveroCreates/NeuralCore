@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test lab-tests/*.test.ts"
+    "test": "node --experimental-strip-types --test lab-tests/*.test.ts",
+    "generate:demos": "node --experimental-strip-types lab-tests/make-demo.ts && node --experimental-strip-types lab-tests/make-digits.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

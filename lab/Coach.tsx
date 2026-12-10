@@ -3,7 +3,7 @@ import { MousePointerClick, SlidersHorizontal, Crosshair, Sparkles, X, HelpCircl
 
 const KEY = "nc-coach-done";
 const STEPS = [
-  { icon: MousePointerClick, title: "1 · Pick a sample", body: "On the left, choose an Iris flower. Its four measurements become the network's inputs." },
+  { icon: MousePointerClick, title: "1 · Pick a digit", body: "On the left, choose a handwritten digit sample. Each is an 8×8 image — 64 pixel values become the network's 64 inputs." },
   { icon: SlidersHorizontal, title: "2 · Replay training", body: "Drag the timeline at the bottom. Watch the prediction and connection strengths change as the model learns, epoch by epoch." },
   { icon: Crosshair, title: "3 · Inspect a neuron", body: "Click any neuron or connection in the graph. The Inspector on the right explains its weight, activation and contribution." },
   { icon: Sparkles, title: "You're ready", body: "Green links are positive weights, purple are negative, and thicker means stronger. Reopen this guide anytime from the help button." },

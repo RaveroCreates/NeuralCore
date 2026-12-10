@@ -119,7 +119,7 @@ function Guide() {
       <small>
         Example dataset · Fisher’s Iris, UCI Machine Learning Repository.{" "}
         <a
-          href="https://archive.ics.uci.edu/dataset/53/iris"
+          href="https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html"
           target="_blank"
           rel="noreferrer"
         >
@@ -211,8 +211,8 @@ function App() {
     if (save) store(r);
     else Saved(true);
   }
-  async function demo() {
-    const res = await fetch("/iris.ncrun");
+  async function demo(name: "digits" | "iris" = "digits") {
+    const res = await fetch("/" + name + ".ncrun");
     if (!res.ok) throw Error("Unable to open the example.");
     return validate(await res.json());
   }
@@ -622,7 +622,17 @@ function App() {
             </button>
             <button
               onClick={() =>
-                demo()
+                demo("digits")
+                  .then((r) => open(r))
+                  .catch((e) => F(String(e)))
+              }
+            >
+              <Waypoints size={16} />
+              Open handwritten digits example
+            </button>
+            <button
+              onClick={() =>
+                demo("iris")
                   .then((r) => open(r))
                   .catch((e) => F(String(e)))
               }

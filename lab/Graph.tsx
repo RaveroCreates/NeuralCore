@@ -67,9 +67,10 @@ export default function Graph({
   const sizes = t.a.map((a) => a.length);
   const byLayer = new Map(selections.map(pick => [pick.layer, pick]));
   const linkCount = sizes.slice(1).reduce((count, n, l) => count + sizes[l] * n, 0);
-  const compact = linkCount > 4000 || Math.max(...sizes) > 80;
+  const compact = linkCount > 4000 || Math.max(...sizes) > 24;
   const positions = sizes.map((n, l) => {
-      const count = compact && n > 9 ? 5 : n;
+      // Keep normal hidden/output layers readable; summarise only genuinely wide layers.
+      const count = compact && n > 24 ? 5 : n;
       const base = Array.from({length: count}, (_, i) => i);
       const selectedNode = byLayer.get(l)?.node ?? byLayer.get(l + 1)?.from;
       if (count < n && selectedNode !== undefined && !base.includes(selectedNode))

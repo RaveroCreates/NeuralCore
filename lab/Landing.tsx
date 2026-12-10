@@ -112,18 +112,18 @@ export default function Landing({
           {/* Proof strip */}
           <div className="nc-proof-strip">
             <div className="nc-proof-item">
-              <span className="nc-proof-num">100</span>
+              <span className="nc-proof-num">120</span>
               <span className="nc-proof-label">epoch checkpoints<br/>in the demo run</span>
             </div>
             <div className="nc-proof-sep" />
             <div className="nc-proof-item">
-              <span className="nc-proof-num">90%</span>
-              <span className="nc-proof-label">validation accuracy<br/>on Iris dataset</span>
+              <span className="nc-proof-num">97%</span>
+              <span className="nc-proof-label">validation accuracy<br/>on digits demo</span>
             </div>
             <div className="nc-proof-sep" />
             <div className="nc-proof-item">
-              <span className="nc-proof-num">4</span>
-              <span className="nc-proof-label">input features<br/>visible in the graph</span>
+              <span className="nc-proof-num">64</span>
+              <span className="nc-proof-label">pixel inputs<br/>from an 8×8 digit image</span>
             </div>
             <div className="nc-proof-sep" />
             <div className="nc-proof-item">
@@ -141,11 +141,11 @@ export default function Landing({
             <div className="nc-step">
               <div className="nc-step-icon"><Eye size={20} /></div>
               <div className="nc-step-num">01</div>
-              <h3 className="nc-step-title">Pick an Iris sample</h3>
+              <h3 className="nc-step-title">Pick a handwritten digit</h3>
               <p className="nc-step-body">
-                The demo loads Fisher's Iris dataset with four input features —
-                sepal length, sepal width, petal length, petal width.
-                Choose any sample from the input panel.
+                The demo loads 1,797 real handwritten digit images (8×8 pixels).
+                Each image becomes 64 pixel inputs. Pick any sample to see the
+                network's guess for that digit.
               </p>
             </div>
             <div className="nc-step">
@@ -153,7 +153,7 @@ export default function Landing({
               <div className="nc-step-num">02</div>
               <h3 className="nc-step-title">Drag the epoch timeline</h3>
               <p className="nc-step-body">
-                Scrub through 100 training checkpoints. Watch training loss fall,
+                Scrub through 120 training checkpoints. Watch training loss fall,
                 validation accuracy climb, and connection weights shift as the
                 network learns the data.
               </p>
@@ -224,7 +224,7 @@ export default function Landing({
             </a>
           </div>
           <div className="nc-footnote">
-            Example dataset: Fisher's Iris, UCI Machine Learning Repository.
+            Demo dataset: scikit-learn load_digits (8×8 handwritten digits, 10 classes, 1,797 samples). Iris remains selectable as a second demo.
             Free to use. No signup required for the demo.
           </div>
         </div>
